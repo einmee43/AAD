@@ -438,6 +438,17 @@ function getMapThumbnail(mapName?: string | null, mode?: string | null): string 
   }
 
   const m = (mode || '').trim().toLowerCase();
+  if (raw.includes('rare chest')) {
+    return localItemIconMap['rare chest (dungeon)'] || localMapIconMap['dungeon'] || '/maps/default.png';
+  }
+  if (m.includes('chest') || raw.includes('treasure chest')) {
+    return (
+      localItemIconMap['rare chest (dungeon)'] ||
+      localItemIconMap['treasure chest'] ||
+      localMapIconMap['dungeon'] ||
+      '/maps/default.png'
+    );
+  }
   if (m.includes('challenge') || raw.includes('challenge')) {
     return localMapIconMap['challenge'] || '/maps/default.png';
   }
@@ -831,28 +842,39 @@ export default function DashboardClient({
     freshLogs.forEach((l) => seenLogIdsRef.current.add(l.id));
     const newAlerts: WebAlert[] = freshLogs.map((l) => {
       const cleanRewards = (l.rewards || []).filter((r) => !isJunkReward(r));
-      const isRare = cleanRewards.some((r) => {
-        const rr = (r.rarity || '').toLowerCase();
-        const rn = r.name.toLowerCase();
-        return (
-          ['secret', 'mythic', 'legendary'].includes(rr) ||
-          rn.includes('portal') ||
-          rn.includes('remnant') ||
-          rn.includes('cube') ||
-          rn.includes('dawn')
-        );
-      });
+      const isChest = (l.mode || '').toLowerCase().includes('chest');
+      const isRare =
+        (isChest && (l.map_name || '').toLowerCase().includes('rare')) ||
+        cleanRewards.some((r) => {
+          const rr = (r.rarity || '').toLowerCase();
+          const rn = r.name.toLowerCase();
+          return (
+            ['secret', 'mythic', 'legendary'].includes(rr) ||
+            rn.includes('portal') ||
+            rn.includes('remnant') ||
+            rn.includes('reroll') ||
+            rn.includes('cube') ||
+            rn.includes('curse') ||
+            rn.includes('relic') ||
+            rn.includes('dawn')
+          );
+        });
+      const shownRewards = cleanRewards.slice(0, 6);
+      const extraCount = cleanRewards.length - shownRewards.length;
       const rewardSummary =
-        cleanRewards.length > 0
-          ? cleanRewards
-              .slice(0, 3)
+        shownRewards.length > 0
+          ? shownRewards
               .map((r) => `${r.name} x${r.amount.toLocaleString()}`)
-              .join(' • ')
+              .join(' • ') + (extraCount > 0 ? ` (+อีก ${extraCount} อย่าง)` : '')
+          : isChest
+          ? 'เปิดกล่องแล้ว (รอซิงค์รายการของ)'
           : 'ไม่มีของดรอปเพิ่ม';
       return {
         id: l.id,
-        title: `${l.bot_name} • ${l.mode} (${l.result})`,
-        subtitle: `${l.map_name} • ${formatDuration(l.duration_sec)}`,
+        title: isChest
+          ? `📦 ${l.bot_name} • เปิดกล่อง Dungeon`
+          : `${l.bot_name} • ${l.mode} (${l.result})`,
+        subtitle: isChest ? l.map_name : `${l.map_name} • ${formatDuration(l.duration_sec)}`,
         rewards: rewardSummary,
         isRare,
         result: l.result,
@@ -1360,12 +1382,13 @@ export default function DashboardClient({
     });
   }, [logs, botFilter, resultFilter, search]);
 
-  // Analytics (overall + per-bot + per-run averages)
+  // Analytics (overall + per-bot + per-run averages; exclude 0s chest-opening events from run/winrate counts)
   const analytics = useMemo(() => {
-    const totalRuns = logs.length;
-    const wins = logs.filter((l) => l.result === 'Win').length;
+    const matchLogs = logs.filter((l) => !(l.mode || '').toLowerCase().includes('chest'));
+    const totalRuns = matchLogs.length;
+    const wins = matchLogs.filter((l) => l.result === 'Win').length;
     const winrate = totalRuns > 0 ? Math.round((wins / totalRuns) * 100) : 0;
-    const totalSec = logs.reduce((acc, l) => acc + (l.duration_sec || 0), 0);
+    const totalSec = matchLogs.reduce((acc, l) => acc + (l.duration_sec || 0), 0);
     const avgSec = totalRuns > 0 ? Math.round(totalSec / totalRuns) : 0;
 
     const lootTotals: Record<string, { amount: number; category?: string; rarity?: string }> = {};
@@ -1410,7 +1433,10 @@ export default function DashboardClient({
     const scoped =
       lootScope === 'bot' && botName ? logs.filter((l) => l.bot_name === botName) : logs;
     const latestRun = scoped[0] || null;
-    const runCount = scoped.length;
+    const matchCount = scoped.filter(
+      (l) => !(l.mode || '').toLowerCase().includes('chest')
+    ).length;
+    const runCount = matchCount > 0 ? matchCount : scoped.length;
     const mapTotals: Record<
       string,
       { name: string; amount: number; runsWithDrop: number; category?: string; rarity?: string }
@@ -1624,7 +1650,9 @@ export default function DashboardClient({
                             </span>
                           </div>
                           <div className="text-[11px] text-zinc-400 truncate mt-0.5">{a.subtitle}</div>
-                          <div className="text-[11px] text-emerald-300 truncate mt-1">{a.rewards}</div>
+                          <div className="text-[11px] text-emerald-300 break-words whitespace-normal mt-1">
+                            {a.rewards}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -3614,12 +3642,15 @@ export default function DashboardClient({
                   filteredLogs.map((log) => {
                     const lowMap = (log.map_name || '').toLowerCase();
                     const lowMode = (log.mode || '').toLowerCase();
+                    const isChestLog = lowMode.includes('chest');
                     const isPortal = lowMode.includes('portal') || lowMap.includes('portal');
                     const isSky = lowMap.includes('sky');
-                    const isDungeon = lowMode.includes('dungeon') || lowMap.includes('dungeon');
+                    const isDungeon = !isChestLog && (lowMode.includes('dungeon') || lowMap.includes('dungeon'));
                     const isChallenge = lowMap.includes('challenge');
 
-                    const thumbGradient = isSky
+                    const thumbGradient = isChestLog
+                      ? 'from-amber-500/70 via-yellow-800/75 to-[#1a1004]'
+                      : isSky
                       ? 'from-sky-500/70 via-indigo-700/75 to-[#0b1024]'
                       : isPortal
                       ? 'from-fuchsia-600/70 via-purple-800/75 to-[#12071d]'
@@ -3629,7 +3660,9 @@ export default function DashboardClient({
                       ? 'from-amber-500/70 via-orange-800/75 to-[#190d05]'
                       : 'from-rose-600/60 via-red-900/75 to-[#120609]';
 
-                    const modeLabel = isPortal
+                    const modeLabel = isChestLog
+                      ? 'เปิดกล่อง'
+                      : isPortal
                       ? 'Portal'
                       : isDungeon
                       ? 'Dungeon'
@@ -3676,10 +3709,14 @@ export default function DashboardClient({
                             <div className="flex flex-wrap items-center gap-2">
                               <span
                                 className={`text-sm font-bold ${
-                                  log.result === 'Win' ? 'text-emerald-400' : 'text-rose-400'
+                                  isChestLog
+                                    ? 'text-amber-300'
+                                    : log.result === 'Win'
+                                    ? 'text-emerald-400'
+                                    : 'text-rose-400'
                                 }`}
                               >
-                                {log.result === 'Win' ? 'ชนะ' : 'แพ้'}
+                                {isChestLog ? 'เปิดกล่อง' : log.result === 'Win' ? 'ชนะ' : 'แพ้'}
                               </span>
                               <span className="text-sm font-bold text-white truncate">
                                 {log.map_name}
@@ -3690,7 +3727,9 @@ export default function DashboardClient({
                             </div>
 
                             <div className="text-xs text-zinc-400">
-                              {log.mode} • {formatDuration(log.duration_sec)}
+                              {isChestLog
+                                ? 'Dungeon Chest'
+                                : `${log.mode} • ${formatDuration(log.duration_sec)}`}
                             </div>
 
                             {cleanRewards.length > 0 ? (
@@ -4617,7 +4656,7 @@ export default function DashboardClient({
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white truncate">{t.title}</div>
                   <div className="text-[11px] text-zinc-400 truncate">{t.subtitle}</div>
-                  <div className="text-[11px] font-medium text-emerald-300 mt-1 truncate">
+                  <div className="text-[11px] font-medium text-emerald-300 mt-1 break-words whitespace-normal line-clamp-2">
                     {t.rewards}
                   </div>
                 </div>

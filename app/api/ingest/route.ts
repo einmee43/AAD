@@ -296,7 +296,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: logErr.message }, { status: 500 });
       }
 
-      if (keyRow.discord_webhook_url) {
+      const suppressDiscord =
+        body.suppress_discord === true || mode.toLowerCase().includes('chest');
+
+      if (keyRow.discord_webhook_url && !suppressDiscord) {
         const rareItems = rewards.filter(isRareReward);
         const isPortalRun =
           mode.toLowerCase().includes('portal') || mapName.toLowerCase().includes('portal');

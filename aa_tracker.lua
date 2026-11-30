@@ -1225,79 +1225,177 @@ local matchBaseline = {
     hasUnits = false,
 }
 
-local function captureMatchBaseline(forceScan)
+-- Shared helper: build normalized inventory + currency + unit snapshot
+local function takeInventorySnapshot(forceGc)
     local cur, ready = readCurrencies()
-    local gcRes = scanGcFullInventoryIfDue(forceScan == true)
-    if gcRes and type(gcRes.profileCur) == "table" then
-        for k, v in pairs(gcRes.profileCur) do
+    local gcObj = scanGcFullInventoryIfDue(forceGc == true)
+    if gcObj and type(gcObj.profileCur) == "table" then
+        for k, v in pairs(gcObj.profileCur) do
             if cur[k] == nil or (cur[k] == 0 and v > 0) then
                 cur[k] = v
                 ready = true
             end
         end
     end
-    if gcRes and type(gcRes.items) == "table" then
-        for _, it in pairs(gcRes.items) do
+
+    local endItemsList = nil
+    local imap = {}
+    local anyItem = false
+    if gcObj then
+        endItemsList = {}
+        for _, it in pairs(gcObj.portals or {}) do
+            table.insert(endItemsList, it)
+            if it.name and tonumber(it.amount) then
+                anyItem = true
+                local prev = imap[it.name]
+                if not prev then
+                    imap[it.name] = { amount = it.amount, category = it.category or "portal", rarity = it.rarity or "Mythic" }
+                else
+                    prev.amount = prev.amount + it.amount
+                end
+            end
+        end
+        for _, it in pairs(gcObj.items or {}) do
             if it.name and it.name:lower():find("dawn coin") then
                 cur["Dawn Coins"] = it.amount
-                break
+            end
+            table.insert(endItemsList, it)
+            if it.name and tonumber(it.amount) then
+                anyItem = true
+                local prev = imap[it.name]
+                if not prev then
+                    imap[it.name] = { amount = it.amount, category = it.category or "material", rarity = it.rarity or "Legendary" }
+                else
+                    prev.amount = prev.amount + it.amount
+                end
             end
         end
     end
-    if ready then
-        startCurrencies = cur
+
+    local umap = {}
+    local hasUnits = false
+    if gcObj and type(gcObj.units) == "table" and #gcObj.units > 0 then
+        hasUnits = true
+        for _, u in ipairs(gcObj.units) do
+            if u.name and tonumber(u.amount) then
+                local prev = umap[u.name]
+                if not prev then
+                    umap[u.name] = { amount = u.amount, rarity = u.rarity or "Mythic" }
+                else
+                    prev.amount = prev.amount + u.amount
+                end
+            end
+        end
+    end
+
+    return {
+        currencies = cur,
+        ready = ready,
+        gcObj = gcObj,
+        traitRerolls = gcObj and gcObj.traitRerolls or nil,
+        itemsByName = imap,
+        unitsByName = umap,
+        hasItems = (gcObj and gcObj.complete and anyItem) == true,
+        hasUnits = hasUnits,
+        endItemsList = endItemsList,
+    }
+end
+
+-- Shared helper: diff two snapshots into cleaned rewards array + seen names map
+local function computeSnapshotRewards(beforeSnap, afterSnap)
+    local rewards = {}
+    local seenRewardNames = {}
+    if not beforeSnap or not afterSnap then
+        return rewards, seenRewardNames
+    end
+
+    if beforeSnap.ready ~= false and afterSnap.ready then
+        for k, endVal in pairs(afterSnap.currencies or {}) do
+            if string.sub(k, 1, 1) ~= "_" then
+                local baseVal = beforeSnap.currencies and beforeSnap.currencies[k]
+                if baseVal ~= nil then
+                    local diff = endVal - baseVal
+                    if diff > 0 then
+                        seenRewardNames[k:lower()] = true
+                        table.insert(rewards, {
+                            name = k,
+                            amount = diff,
+                            category = "currency",
+                            rarity = k:lower():find("dawn") and "Mythic" or "common"
+                        })
+                    end
+                end
+            end
+        end
+    end
+
+    if beforeSnap.traitRerolls ~= nil and afterSnap.traitRerolls ~= nil then
+        local rrDiff = afterSnap.traitRerolls - beforeSnap.traitRerolls
+        if rrDiff > 0 then
+            seenRewardNames["trait reroll"] = true
+            table.insert(rewards, {
+                name = "Trait Reroll",
+                amount = rrDiff,
+                category = "material",
+                rarity = "Mythic"
+            })
+        end
+    end
+
+    if beforeSnap.hasItems and afterSnap.hasItems then
+        for dispName, info in pairs(afterSnap.itemsByName or {}) do
+            local baseAmt = (beforeSnap.itemsByName and beforeSnap.itemsByName[dispName] and beforeSnap.itemsByName[dispName].amount) or 0
+            local diff = info.amount - baseAmt
+            local low = dispName:lower()
+            if diff > 0 and not seenRewardNames[low] and not low:find("dawn coin") then
+                seenRewardNames[low] = true
+                table.insert(rewards, {
+                    name = dispName,
+                    amount = diff,
+                    category = info.category,
+                    rarity = info.rarity
+                })
+            end
+        end
+    end
+
+    if beforeSnap.hasUnits and afterSnap.hasUnits then
+        for uName, info in pairs(afterSnap.unitsByName or {}) do
+            local baseAmt = (beforeSnap.unitsByName and beforeSnap.unitsByName[uName] and beforeSnap.unitsByName[uName].amount) or 0
+            local diff = info.amount - baseAmt
+            if diff > 0 and not seenRewardNames[uName:lower()] then
+                seenRewardNames[uName:lower()] = true
+                table.insert(rewards, {
+                    name = uName,
+                    amount = diff,
+                    category = "unit",
+                    rarity = info.rarity
+                })
+            end
+        end
+    end
+
+    return rewards, seenRewardNames
+end
+
+local function captureMatchBaseline(forceScan)
+    local snap = takeInventorySnapshot(forceScan == true)
+    if snap.ready then
+        startCurrencies = snap.currencies
         statsReady = true
-        matchBaseline.currencies = cur
+        matchBaseline.currencies = snap.currencies
+        matchBaseline.ready = true
     end
-    if gcRes then
-        if gcRes.traitRerolls ~= nil then
-            matchBaseline.traitRerolls = gcRes.traitRerolls
-        end
-        if gcRes.complete then
-            local imap = {}
-            local anyItem = false
-            for _, it in pairs(gcRes.portals or {}) do
-                if it.name and tonumber(it.amount) then
-                    anyItem = true
-                    local prev = imap[it.name]
-                    if not prev then
-                        imap[it.name] = { amount = it.amount, category = it.category or "portal", rarity = it.rarity or "Mythic" }
-                    else
-                        prev.amount = prev.amount + it.amount
-                    end
-                end
-            end
-            for _, it in pairs(gcRes.items or {}) do
-                if it.name and tonumber(it.amount) then
-                    anyItem = true
-                    local prev = imap[it.name]
-                    if not prev then
-                        imap[it.name] = { amount = it.amount, category = it.category or "material", rarity = it.rarity or "Legendary" }
-                    else
-                        prev.amount = prev.amount + it.amount
-                    end
-                end
-            end
-            if anyItem then
-                matchBaseline.itemsByName = imap
-                matchBaseline.hasItems = true
-            end
-        end
-        if type(gcRes.units) == "table" and #gcRes.units > 0 then
-            local umap = {}
-            for _, u in ipairs(gcRes.units) do
-                if u.name and tonumber(u.amount) then
-                    local prev = umap[u.name]
-                    if not prev then
-                        umap[u.name] = { amount = u.amount, rarity = u.rarity or "Mythic" }
-                    else
-                        prev.amount = prev.amount + u.amount
-                    end
-                end
-            end
-            matchBaseline.unitsByName = umap
-            matchBaseline.hasUnits = true
-        end
+    if snap.traitRerolls ~= nil then
+        matchBaseline.traitRerolls = snap.traitRerolls
+    end
+    if snap.hasItems then
+        matchBaseline.itemsByName = snap.itemsByName
+        matchBaseline.hasItems = true
+    end
+    if snap.hasUnits then
+        matchBaseline.unitsByName = snap.unitsByName
+        matchBaseline.hasUnits = true
     end
 end
 
@@ -1485,132 +1583,13 @@ task.spawn(function()
                 task.wait(3.5)
                 local duration = math.max(1, os.time() - matchStartTime)
                 local _, mode, mapName, _ = detectState()
-                local endCurrencies, endReady = readCurrencies()
-                local endGc = scanGcFullInventoryIfDue(true)
-                if endGc and type(endGc.profileCur) == "table" then
-                    for k, v in pairs(endGc.profileCur) do
-                        if endCurrencies[k] == nil or (endCurrencies[k] == 0 and v > 0) then
-                            endCurrencies[k] = v
-                            endReady = true
-                        end
-                    end
-                end
-                local endItemsList = nil
-                if endGc then
-                    endItemsList = {}
-                    for _, it in pairs(endGc.portals or {}) do
-                        table.insert(endItemsList, it)
-                    end
-                    for _, it in pairs(endGc.items or {}) do
-                        if it.name and it.name:lower():find("dawn coin") then
-                            endCurrencies["Dawn Coins"] = it.amount
-                        end
-                        table.insert(endItemsList, it)
-                    end
-                end
+                local endSnap = takeInventorySnapshot(true)
+                local endCurrencies, endReady = endSnap.currencies, endSnap.ready
+                local endGc = endSnap.gcObj
+                local endItemsList = endSnap.endItemsList
 
-                local rewards = {}
-                local seenRewardNames = {}
-                if statsReady and endReady then
-                    for k, endVal in pairs(endCurrencies) do
-                        if string.sub(k, 1, 1) ~= "_" then
-                            local baseVal = matchBaseline.currencies[k]
-                            if baseVal ~= nil then
-                                local diff = endVal - baseVal
-                                if diff > 0 then
-                                    seenRewardNames[k:lower()] = true
-                                    table.insert(rewards, {
-                                        name = k,
-                                        amount = diff,
-                                        category = "currency",
-                                        rarity = k:lower():find("dawn") and "Mythic" or "common"
-                                    })
-                                end
-                            end
-                        end
-                    end
-                end
-
-                -- Diff Trait Rerolls directly from RAM profile
-                if matchBaseline.traitRerolls ~= nil and endGc and endGc.traitRerolls ~= nil then
-                    local rrDiff = endGc.traitRerolls - matchBaseline.traitRerolls
-                    if rrDiff > 0 then
-                        seenRewardNames["trait reroll"] = true
-                        table.insert(rewards, {
-                            name = "Trait Reroll",
-                            amount = rrDiff,
-                            category = "material",
-                            rarity = "Mythic"
-                        })
-                    end
-                end
-
-                -- Diff ALL inventory items (Stars, Materials, Relics, Portals, Keys, Skins, XP Food) gained during the match
-                if matchBaseline.hasItems and endGc and endGc.complete then
-                    local endMap = {}
-                    for _, it in pairs(endGc.portals or {}) do
-                        if it.name and tonumber(it.amount) then
-                            local prev = endMap[it.name]
-                            if not prev then
-                                endMap[it.name] = { amount = it.amount, category = it.category or "portal", rarity = it.rarity or "Mythic" }
-                            else
-                                prev.amount = prev.amount + it.amount
-                            end
-                        end
-                    end
-                    for _, it in pairs(endGc.items or {}) do
-                        if it.name and tonumber(it.amount) then
-                            local prev = endMap[it.name]
-                            if not prev then
-                                endMap[it.name] = { amount = it.amount, category = it.category or "material", rarity = it.rarity or "Legendary" }
-                            else
-                                prev.amount = prev.amount + it.amount
-                            end
-                        end
-                    end
-                    for dispName, info in pairs(endMap) do
-                        local baseAmt = (matchBaseline.itemsByName[dispName] and matchBaseline.itemsByName[dispName].amount) or 0
-                        local diff = info.amount - baseAmt
-                        local low = dispName:lower()
-                        if diff > 0 and not seenRewardNames[low] and not low:find("dawn coin") then
-                            seenRewardNames[low] = true
-                            table.insert(rewards, {
-                                name = dispName,
-                                amount = diff,
-                                category = info.category,
-                                rarity = info.rarity
-                            })
-                        end
-                    end
-                end
-
-                -- Diff newly obtained Units gained during the match
-                if matchBaseline.hasUnits and endGc and type(endGc.units) == "table" and #endGc.units > 0 then
-                    local endUmap = {}
-                    for _, u in ipairs(endGc.units) do
-                        if u.name and tonumber(u.amount) then
-                            local prev = endUmap[u.name]
-                            if not prev then
-                                endUmap[u.name] = { amount = u.amount, rarity = u.rarity or "Mythic" }
-                            else
-                                prev.amount = prev.amount + u.amount
-                            end
-                        end
-                    end
-                    for uName, info in pairs(endUmap) do
-                        local baseAmt = (matchBaseline.unitsByName[uName] and matchBaseline.unitsByName[uName].amount) or 0
-                        local diff = info.amount - baseAmt
-                        if diff > 0 and not seenRewardNames[uName:lower()] then
-                            seenRewardNames[uName:lower()] = true
-                            table.insert(rewards, {
-                                name = uName,
-                                amount = diff,
-                                category = "unit",
-                                rarity = info.rarity
-                            })
-                        end
-                    end
-                end
+                matchBaseline.ready = statsReady
+                local rewards, seenRewardNames = computeSnapshotRewards(matchBaseline, endSnap)
 
                 -- Scan ResultsUI labels for Win/Lose, LevelName, and genuine UI-only item drops (skip Unit EXP cards)
                 local resultStatus = "Win"
@@ -1702,6 +1681,210 @@ task.spawn(function()
             end
         end)
         task.wait(2)
+    end
+end)
+
+-- 3. Dungeon Chest Open Watcher (tracks OpenTreasure ChestFrameNormal / ChestFrameRare + RAM loot diff)
+local function readDungeonOpenTreasureState(pg)
+    local dungeonUI = pg and pg:FindFirstChild("DungeonUI")
+    if not dungeonUI or not dungeonUI.Enabled then
+        return false, false, nil
+    end
+
+    local main = dungeonUI:FindFirstChild("Main")
+    local main2 = main and main:FindFirstChild("Main")
+    local outer1 = main2 and main2:FindFirstChild("Outer")
+    local holder = outer1 and outer1:FindFirstChild("MainHolder")
+    local outer2 = holder and holder:FindFirstChild("Outer")
+    local openTreasure = outer2 and outer2:FindFirstChild("OpenTreasure")
+    if not openTreasure then
+        return true, false, nil
+    end
+
+    local inset = openTreasure:FindFirstChild("Inset")
+    local rows = inset and inset:FindFirstChild("ItemsRows")
+    local scroll = rows and rows:FindFirstChild("Scroll")
+    if not scroll then
+        return true, openTreasure.Visible == true, {}
+    end
+
+    local chests = {}
+    local function readFrameCount(frame, defaultName)
+        if not frame or not frame:IsA("GuiObject") then return end
+        local nameLbl = frame:FindFirstChild("ItemName", true)
+        local chestName = (nameLbl and nameLbl:IsA("TextLabel") and #nameLbl.Text > 0 and nameLbl.Text:match("^%s*(.-)%s*$")) or defaultName
+        local count = 0
+        if frame.Visible then
+            local fMain = frame:FindFirstChild("Main")
+            local ih = fMain and fMain:FindFirstChild("ItemHolder")
+            local amtLbl = (ih and ih:FindFirstChild("Amount")) or frame:FindFirstChild("Amount", true)
+            if amtLbl and amtLbl:IsA("TextLabel") then
+                count = tonumber((amtLbl.Text:gsub("[^%d]", ""))) or 1
+            else
+                count = 1
+            end
+        end
+        chests[chestName] = (chests[chestName] or 0) + count
+    end
+
+    for _, ch in ipairs(scroll:GetChildren()) do
+        if ch:IsA("GuiObject") and ch.Name:lower():find("chestframe") then
+            local fallback = ch.Name:lower():find("rare") and "Rare Chest" or "Treasure Chest"
+            readFrameCount(ch, fallback)
+        end
+    end
+
+    return true, openTreasure.Visible == true, chests
+end
+
+task.spawn(function()
+    local pg = LocalPlayer:WaitForChild("PlayerGui", 15)
+    if not pg then return end
+
+    local chestBaseline = nil -- { chests = { [name]=num }, snap = snapshot }
+    local pendingOpened = nil -- { counts = { [name]=num }, lastAt = os.clock() }
+
+    local function flushPendingChestReport()
+        if not pendingOpened or not chestBaseline then
+            pendingOpened = nil
+            return
+        end
+        -- Wait briefly if server credit hasn't replicated to RAM yet
+        local afterSnap = takeInventorySnapshot(true)
+        local rewards = computeSnapshotRewards(chestBaseline.snap, afterSnap)
+        if #rewards == 0 then
+            task.wait(1.0)
+            afterSnap = takeInventorySnapshot(true)
+            rewards = computeSnapshotRewards(chestBaseline.snap, afterSnap)
+        end
+
+        local parts = {}
+        local orderedKeys = { "Rare Chest", "Treasure Chest" }
+        local seenK = {}
+        for _, okKey in ipairs(orderedKeys) do
+            local cnt = pendingOpened.counts[okKey]
+            if cnt and cnt > 0 then
+                seenK[okKey] = true
+                table.insert(parts, okKey .. " x" .. tostring(cnt))
+            end
+        end
+        for k, cnt in pairs(pendingOpened.counts) do
+            if not seenK[k] and cnt and cnt > 0 then
+                table.insert(parts, k .. " x" .. tostring(cnt))
+            end
+        end
+
+        if #parts > 0 then
+            local chestLabel = table.concat(parts, " • ")
+            local curStatus, curMode, curMap, curWave = detectState()
+            if afterSnap.ready then
+                attachProfileMetadata(afterSnap.currencies, afterSnap.gcObj)
+            end
+
+            -- Prevent mid-stage chest opens from being double-counted if ResultsUI fires later without wiping wave drops
+            if not sentForCurrentMatch and game.PlaceId ~= 8304191830 then
+                for _, rw in ipairs(rewards) do
+                    local cat = rw.category
+                    local amt = tonumber(rw.amount) or 0
+                    if amt > 0 then
+                        if cat == "currency" and matchBaseline.currencies[rw.name] ~= nil then
+                            matchBaseline.currencies[rw.name] = matchBaseline.currencies[rw.name] + amt
+                        elseif rw.name == "Trait Reroll" and matchBaseline.traitRerolls ~= nil then
+                            matchBaseline.traitRerolls = matchBaseline.traitRerolls + amt
+                        elseif cat == "unit" and matchBaseline.hasUnits then
+                            local uEntry = matchBaseline.unitsByName[rw.name]
+                            if uEntry then uEntry.amount = uEntry.amount + amt
+                            else matchBaseline.unitsByName[rw.name] = { amount = amt, rarity = rw.rarity or "Mythic" } end
+                        elseif matchBaseline.hasItems and cat ~= "currency" and rw.name ~= "Trait Reroll" then
+                            local iEntry = matchBaseline.itemsByName[rw.name]
+                            if iEntry then iEntry.amount = iEntry.amount + amt
+                            else matchBaseline.itemsByName[rw.name] = { amount = amt, category = cat or "material", rarity = rw.rarity or "Legendary" } end
+                        end
+                    end
+                end
+            end
+
+            postIngest({
+                event_type = "run_complete",
+                status = curStatus,
+                current_mode = curMode,
+                current_map = curMap,
+                current_wave = curWave,
+                mode = "Dungeon Chest",
+                map_name = chestLabel,
+                result = "Win",
+                duration_sec = 0,
+                suppress_discord = true,
+                rewards = rewards,
+                currencies = afterSnap.ready and afterSnap.currencies or nil,
+                items = afterSnap.endItemsList,
+                items_complete = afterSnap.gcObj and afterSnap.gcObj.complete or false,
+                units = (afterSnap.gcObj and type(afterSnap.gcObj.units) == "table" and #afterSnap.gcObj.units > 0) and afterSnap.gcObj.units or nil,
+                team = readEquippedTeam()
+            })
+        end
+
+        chestBaseline.snap = afterSnap
+        pendingOpened = nil
+    end
+
+    while true do
+        local waitInterval = 1.5
+        pcall(function()
+            local uiOpen, openTreasureVis, curChests = readDungeonOpenTreasureState(pg)
+            if uiOpen and openTreasureVis and type(curChests) == "table" then
+                waitInterval = 0.4
+                if not chestBaseline then
+                    chestBaseline = {
+                        chests = curChests,
+                        snap = takeInventorySnapshot(true),
+                    }
+                else
+                    local anyDecreased = false
+                    local anyIncreased = false
+                    for k, prevCount in pairs(chestBaseline.chests) do
+                        local curCount = curChests[k] or 0
+                        if curCount < prevCount then
+                            local diff = prevCount - curCount
+                            anyDecreased = true
+                            if not pendingOpened then
+                                pendingOpened = { counts = {}, lastAt = os.clock() }
+                            end
+                            pendingOpened.counts[k] = (pendingOpened.counts[k] or 0) + diff
+                            pendingOpened.lastAt = os.clock()
+                            chestBaseline.chests[k] = curCount
+                        elseif curCount > prevCount then
+                            anyIncreased = true
+                            chestBaseline.chests[k] = curCount
+                        end
+                    end
+                    for k, curCount in pairs(curChests) do
+                        if chestBaseline.chests[k] == nil then
+                            chestBaseline.chests[k] = curCount
+                            if curCount > 0 then anyIncreased = true end
+                        end
+                    end
+
+                    -- If user gained chests without opening, refresh clean baseline before next open
+                    if anyIncreased and not anyDecreased and not pendingOpened then
+                        chestBaseline.snap = takeInventorySnapshot(true)
+                    end
+                end
+            else
+                -- Keep fast 0.4s polling while flushing any remaining pending chest report
+                if pendingOpened then
+                    waitInterval = 0.4
+                end
+                if not uiOpen and not pendingOpened then
+                    chestBaseline = nil
+                end
+            end
+
+            if pendingOpened and (os.clock() - pendingOpened.lastAt) >= 1.6 then
+                flushPendingChestReport()
+            end
+        end)
+        task.wait(waitInterval)
     end
 end)
 
