@@ -5,9 +5,9 @@ import { useEffect, useRef } from 'react';
 const NOISE_SVG_DATA_URI =
   "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
-export default function KageBackdrop({ theme = 'kage' }: { theme?: 'kage' | 'mono' }) {
+export default function KageBackdrop(_props: { theme?: string }) {
+  void _props;
   const glowRef = useRef<HTMLDivElement | null>(null);
-  const isMono = theme === 'mono';
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -64,23 +64,19 @@ export default function KageBackdrop({ theme = 'kage' }: { theme?: 'kage' | 'mon
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[var(--color-canvas)] transition-colors duration-300"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      style={{
+        background: 'linear-gradient(160deg, #070917 0%, #05060b 55%, #020205 100%)',
+      }}
     >
-      {/* Lightweight Layered CSS Ambient Gradients (Zero WebGL / Zero Iframe) */}
+      {/* NOVA Soft White Ambient Radial Glows */}
       <div
-        className="absolute inset-0 transition-opacity duration-300"
+        className="absolute inset-0"
         style={{
-          backgroundImage: isMono
-            ? [
-                'radial-gradient(ellipse 65% 55% at 12% 8%, rgba(255, 255, 255, 0.08), transparent 65%)',
-                'radial-gradient(ellipse 55% 50% at 88% 92%, rgba(161, 161, 170, 0.07), transparent 65%)',
-                'radial-gradient(ellipse 50% 45% at 52% 45%, rgba(212, 212, 216, 0.04), transparent 70%)',
-              ].join(', ')
-            : [
-                'radial-gradient(ellipse 65% 55% at 12% 8%, rgba(255, 74, 99, 0.16), transparent 65%)',
-                'radial-gradient(ellipse 55% 50% at 88% 92%, rgba(255, 154, 31, 0.11), transparent 65%)',
-                'radial-gradient(ellipse 50% 45% at 52% 45%, rgba(155, 107, 255, 0.07), transparent 70%)',
-              ].join(', '),
+          backgroundImage: [
+            'radial-gradient(760px 460px at 80% 15%, rgba(255, 255, 255, 0.07), transparent 62%)',
+            'radial-gradient(620px 420px at 18% 85%, rgba(255, 255, 255, 0.05), transparent 62%)',
+          ].join(', '),
         }}
       />
 
@@ -88,9 +84,8 @@ export default function KageBackdrop({ theme = 'kage' }: { theme?: 'kage' | 'mon
       <div
         className="absolute inset-0 opacity-60"
         style={{
-          backgroundImage: isMono
-            ? 'linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px)'
-            : 'linear-gradient(to right, rgba(255,74,99,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,74,99,0.045) 1px, transparent 1px)',
+          backgroundImage:
+            'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
           backgroundSize: '64px 64px',
           WebkitMaskImage:
             'radial-gradient(ellipse 80% 70% at 50% 42%, #000 20%, transparent 100%)',
@@ -108,16 +103,15 @@ export default function KageBackdrop({ theme = 'kage' }: { theme?: 'kage' | 'mon
         }}
       />
 
-      {/* Soft Pointer Glow */}
+      {/* Soft White Pointer Glow */}
       <div
         ref={glowRef}
         className="absolute top-0 left-0 w-[480px] h-[480px] rounded-full pointer-events-none transition-opacity duration-200 will-change-transform"
         style={{
           opacity: 0,
           transform: 'translate3d(-9999px, -9999px, 0)',
-          background: isMono
-            ? 'radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(161,161,170,0.035) 40%, transparent 70%)'
-            : 'radial-gradient(circle, rgba(255,74,99,0.13) 0%, rgba(255,154,31,0.045) 40%, transparent 70%)',
+          background:
+            'radial-gradient(circle, rgba(255,255,255,0.075) 0%, rgba(161,161,170,0.03) 40%, transparent 70%)',
         }}
       />
     </div>

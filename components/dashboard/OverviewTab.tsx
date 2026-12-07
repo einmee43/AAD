@@ -300,7 +300,7 @@ export default function OverviewTab({
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleShareBot(acc.bot_name)}
-                            className="mt-1 w-4 h-4 rounded accent-red-500 cursor-pointer shrink-0"
+                            className="mt-1 w-4 h-4 rounded accent-white cursor-pointer shrink-0"
                             aria-label={`เลือก ${acc.bot_name}`}
                           />
                         )}
@@ -534,7 +534,7 @@ export default function OverviewTab({
                               checked={isSelected}
                               onChange={() => toggleShareBot(acc.bot_name)}
                               onClick={(e) => e.stopPropagation()}
-                              className="w-3.5 h-3.5 rounded accent-red-500 cursor-pointer"
+                              className="w-3.5 h-3.5 rounded accent-white cursor-pointer"
                               aria-label={`เลือก ${acc.bot_name}`}
                             />
                           </td>

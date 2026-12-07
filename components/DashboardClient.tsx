@@ -51,12 +51,6 @@ export default function DashboardClient({
   expiresAt = null,
 }: ExtendedDashboardClientProps) {
   const [rawTab, setTab] = useState<'profile' | 'overview' | 'history' | 'keys'>('profile');
-  const [theme, setTheme] = useState<'kage' | 'mono'>(() => {
-    if (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'mono') {
-      return 'mono';
-    }
-    return 'kage';
-  });
   const [hours, setHours] = useState(initialHours);
   const [selectedIdx, setSelectedIdx] = useState(0);
 
@@ -137,24 +131,6 @@ export default function DashboardClient({
     shareToken,
     initialShareConfig,
   });
-
-  // Theme persistence (synced with app/layout.tsx pre-hydration script)
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === 'kage' ? 'mono' : 'kage';
-      try {
-        localStorage.setItem('aa_theme', next);
-        localStorage.setItem('nexty_theme', next);
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  }, []);
 
   const vis = useMemo<DashboardVisibility>(() => {
     if (!readOnly || !shareConfig) {
@@ -618,7 +594,7 @@ export default function DashboardClient({
 
   return (
     <div className="kage-mono-shell min-h-screen bg-[var(--color-canvas)] text-zinc-100 relative overflow-x-hidden flex flex-col transition-colors duration-300">
-      <KageBackdrop theme={theme} />
+      <KageBackdrop />
 
       <DashboardHeader
         user={user}
@@ -628,8 +604,6 @@ export default function DashboardClient({
         accountsCount={accounts.length}
         readOnly={readOnly}
         shareLabel={shareLabel}
-        theme={theme}
-        toggleTheme={toggleTheme}
         refreshing={refreshing}
         onRefresh={fetchDashboard}
         onOpenShare={() => setShowShareModal(true)}
@@ -779,7 +753,6 @@ export default function DashboardClient({
                   onNextBot={() => setSelectedIdx((i) => (i + 1) % accounts.length)}
                   vis={vis}
                   hasRightColumn={hasRightColumn}
-                  theme={theme}
                   shareToken={shareToken}
                   fallbackAvatarUrl={
                     activeAccount?.roblox_user_id
@@ -808,7 +781,6 @@ export default function DashboardClient({
                     activeAccount={activeAccount!}
                     accountsLength={accounts.length}
                     vis={vis}
-                    theme={theme}
                     activeTeam={activeTeam}
                     activeCollectionUnits={activeCollectionUnits}
                     groupedUnits={groupedUnits}

@@ -24,8 +24,6 @@ const ibmPlexSansThai = IBM_Plex_Sans_Thai({
   weight: ["400", "500", "600", "700"],
 });
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('aa_theme')||localStorage.getItem('nexty_theme');if(t==='mono'){document.documentElement.dataset.theme='mono';}}catch(e){}})();`;
-
 export const metadata: Metadata = {
   metadataBase: new URL("https://aad-hazel.vercel.app"),
   title: {
@@ -48,7 +46,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070506",
+  themeColor: "#05060b",
   colorScheme: "dark",
 };
 
@@ -56,12 +54,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="th"
-      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} ${ibmPlexSansThai.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body className="min-h-full flex flex-col">
         {children}
       </body>

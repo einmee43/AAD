@@ -1,30 +1,10 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import KageBackdrop from '@/components/KageBackdrop';
 import NextyLogo from '@/components/NextyLogo';
-
-function subscribeNoop() {
-  return () => {};
-}
-
-function getClientTheme(): 'kage' | 'mono' {
-  if (typeof window === 'undefined') return 'kage';
-  try {
-    const attr = document.documentElement.dataset.theme;
-    if (attr === 'mono') return 'mono';
-    const saved = localStorage.getItem('aa_theme') || localStorage.getItem('nexty_theme');
-    return saved === 'mono' ? 'mono' : 'kage';
-  } catch {
-    return 'kage';
-  }
-}
-
-function getServerTheme(): 'kage' | 'mono' {
-  return 'kage';
-}
 
 export default function LoginScreen({
   envMissing = false,
@@ -35,8 +15,6 @@ export default function LoginScreen({
 }) {
   const [loading, setLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
-  const theme = useSyncExternalStore(subscribeNoop, getClientTheme, getServerTheme);
-  const isMono = theme === 'mono';
 
   const handleDiscordLogin = async () => {
     setLoading(true);
@@ -60,24 +38,12 @@ export default function LoginScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--text)] relative overflow-hidden flex flex-col items-center justify-center p-6">
-      <KageBackdrop theme={theme} />
+    <div className="min-h-screen bg-[#05060b] text-[#f4f4f5] relative overflow-hidden flex flex-col items-center justify-center p-6">
+      <KageBackdrop />
 
-      <div
-        className={`relative z-10 w-full max-w-md rounded-2xl border border-[var(--color-border-strong)] p-8 backdrop-blur-xl animate-fade-slide overflow-hidden ${
-          isMono
-            ? 'bg-gradient-to-b from-[#16161a]/94 via-[#0e0e11]/95 to-[#08080a]/96 shadow-[0_0_45px_rgba(255,255,255,0.08)]'
-            : 'bg-gradient-to-b from-[#1a0b0f]/92 via-[#11080a]/94 to-[#0b0607]/96 shadow-[0_0_55px_rgba(220,38,38,0.22)]'
-        }`}
-      >
-        {/* Top Glowing Accent Bar */}
-        <div
-          className={`absolute top-0 left-0 right-0 h-[2px] ${
-            isMono
-              ? 'bg-gradient-to-r from-white/40 via-white to-white/40'
-              : 'bg-gradient-to-r from-[#ff4a63] via-[#ff9a1f] to-[#ff4a63]'
-          }`}
-        />
+      <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/18 bg-[#141419]/95 p-8 shadow-[0_24px_70px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl animate-fade-slide overflow-hidden">
+        {/* Top NOVA Hairline Accent Bar */}
+        <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-white/10 via-white/70 to-white/10" />
 
         {/* Brand Header */}
         <div className="mb-7">
@@ -89,7 +55,7 @@ export default function LoginScreen({
           <h1 className="text-2xl font-bold tracking-tight text-white leading-[1.35]">
             ตรวจสอบสิทธิ์ใช้งาน
           </h1>
-          <p className="text-sm text-[var(--color-muted)] leading-relaxed">
+          <p className="text-sm text-[#a1a1aa] leading-relaxed">
             เข้าสู่ระบบด้วยบัญชี Discord เพื่อจัดการบอทของ Nexty Hub
           </p>
         </div>
@@ -114,7 +80,7 @@ export default function LoginScreen({
           type="button"
           onClick={handleDiscordLogin}
           disabled={loading || envMissing}
-          className="group aa-btn aa-btn--primary w-full !h-12 !text-sm hover:!border-[#5865F2]/80 hover:!shadow-[0_10px_28px_-6px_rgba(88,101,242,0.55)]"
+          className="group aa-btn aa-btn--primary w-full !h-12 !text-sm hover:!border-white hover:!shadow-[0_10px_28px_-6px_rgba(255,255,255,0.4)]"
         >
           {loading ? (
             <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />

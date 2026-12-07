@@ -62,7 +62,7 @@ interface AvatarStage3DProps {
   robloxUserId?: number | null;
   fallbackAvatarUrl?: string | null;
   alt: string;
-  theme?: 'kage' | 'mono';
+  theme?: string;
   shareToken?: string;
 }
 
@@ -70,36 +70,10 @@ export default function AvatarStage3D({
   robloxUserId,
   fallbackAvatarUrl,
   alt,
-  theme = 'kage',
   shareToken,
 }: AvatarStage3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready3d' | 'fallback'>('loading');
-  const podiumColorRefs = useRef<{
-    rimLight?: THREE.PointLight;
-    underGlow?: THREE.PointLight;
-    bodyMat?: THREE.MeshStandardMaterial;
-    rimBaseMat?: THREE.MeshStandardMaterial;
-    topPlateMat?: THREE.MeshStandardMaterial;
-    outerNeonMat?: THREE.MeshBasicMaterial;
-    midRingMat?: THREE.MeshBasicMaterial;
-    innerRingMat?: THREE.MeshBasicMaterial;
-  }>({});
-  const themeRef = useRef(theme);
-
-  useEffect(() => {
-    themeRef.current = theme;
-    const c = podiumColorRefs.current;
-    const mono = theme === 'mono';
-    c.rimLight?.color.setHex(mono ? 0xe4e4e7 : 0xef4444);
-    c.underGlow?.color.setHex(mono ? 0xa1a1aa : 0xdc2626);
-    c.bodyMat?.color.setHex(mono ? 0x111114 : 0x160a0e);
-    c.rimBaseMat?.color.setHex(mono ? 0x202026 : 0x2a0c13);
-    c.topPlateMat?.color.setHex(mono ? 0x0b0b0e : 0x11070a);
-    c.outerNeonMat?.color.setHex(mono ? 0xf4f4f5 : 0xf87171);
-    c.midRingMat?.color.setHex(mono ? 0xd4d4d8 : 0xef4444);
-    c.innerRingMat?.color.setHex(mono ? 0xa1a1aa : 0xfca5a5);
-  }, [theme]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -182,33 +156,32 @@ export default function AvatarStage3D({
       renderer.domElement.style.display = 'block';
       renderer.domElement.style.cursor = 'grab';
 
-      // Balanced 3-Point Studio Lighting (preserves facial/outfit detail + crisp rim separation)
-      const hemi = new THREE.HemisphereLight(0xffffff, 0x3b151c, 0.9);
+      // Balanced 3-Point NOVA Studio Lighting (white/silver rim separation)
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x27272a, 0.9);
       scene.add(hemi);
 
-      const keyLight = new THREE.DirectionalLight(0xfff7f7, 1.6);
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
       keyLight.position.set(4.5, 7.5, 6.8);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xe0e7ff, 0.6);
+      const fillLight = new THREE.DirectionalLight(0xe4e4e7, 0.6);
       fillLight.position.set(-5, 4.2, 5.2);
       scene.add(fillLight);
 
-      const monoInit = themeRef.current === 'mono';
-      const rimLight = new THREE.PointLight(monoInit ? 0xe4e4e7 : 0xef4444, 4.5, 16);
+      const rimLight = new THREE.PointLight(0xe4e4e7, 4.5, 16);
       rimLight.position.set(-3.2, 3.8, -4.5);
       scene.add(rimLight);
 
-      const underGlow = new THREE.PointLight(monoInit ? 0xa1a1aa : 0xdc2626, 2.2, 8);
+      const underGlow = new THREE.PointLight(0xa1a1aa, 2.2, 8);
       underGlow.position.set(0, -0.3, 2.2);
       scene.add(underGlow);
 
-      // 3D Layered Tech Podium (top surface sits at y = 0)
+      // 3D Layered Obsidian Tech Podium (top surface sits at y = 0)
       const podiumGroup = new THREE.Group();
 
       const bodyGeo = new THREE.CylinderGeometry(2.15, 2.38, 0.42, 64);
       const bodyMat = new THREE.MeshStandardMaterial({
-        color: monoInit ? 0x111114 : 0x160a0e,
+        color: 0x111114,
         metalness: 0.72,
         roughness: 0.35,
       });
@@ -218,7 +191,7 @@ export default function AvatarStage3D({
 
       const rimBaseGeo = new THREE.CylinderGeometry(2.42, 2.52, 0.12, 64);
       const rimBaseMat = new THREE.MeshStandardMaterial({
-        color: monoInit ? 0x202026 : 0x2a0c13,
+        color: 0x1b1b21,
         metalness: 0.8,
         roughness: 0.25,
       });
@@ -228,7 +201,7 @@ export default function AvatarStage3D({
 
       const topPlateGeo = new THREE.CylinderGeometry(1.98, 1.98, 0.03, 64);
       const topPlateMat = new THREE.MeshStandardMaterial({
-        color: monoInit ? 0x0b0b0e : 0x11070a,
+        color: 0x0b0b0e,
         metalness: 0.55,
         roughness: 0.45,
       });
@@ -237,7 +210,7 @@ export default function AvatarStage3D({
       podiumGroup.add(topPlate);
 
       const outerNeonGeo = new THREE.TorusGeometry(2.12, 0.028, 12, 72);
-      const outerNeonMat = new THREE.MeshBasicMaterial({ color: monoInit ? 0xf4f4f5 : 0xf87171 });
+      const outerNeonMat = new THREE.MeshBasicMaterial({ color: 0xf4f4f5 });
       const outerNeon = new THREE.Mesh(outerNeonGeo, outerNeonMat);
       outerNeon.rotation.x = Math.PI / 2;
       outerNeon.position.y = 0.015;
@@ -245,7 +218,7 @@ export default function AvatarStage3D({
 
       const midRingGeo = new THREE.RingGeometry(1.52, 1.58, 64);
       const midRingMat = new THREE.MeshBasicMaterial({
-        color: monoInit ? 0xd4d4d8 : 0xef4444,
+        color: 0xd4d4d8,
         side: THREE.DoubleSide,
         transparent: true,
         opacity: 0.75,
@@ -257,21 +230,11 @@ export default function AvatarStage3D({
 
       const innerRingGeo = new THREE.RingGeometry(0.95, 0.99, 48);
       const innerRingMat = new THREE.MeshBasicMaterial({
-        color: monoInit ? 0xa1a1aa : 0xfca5a5,
+        color: 0xa1a1aa,
         side: THREE.DoubleSide,
         transparent: true,
         opacity: 0.55,
       });
-      podiumColorRefs.current = {
-        rimLight,
-        underGlow,
-        bodyMat,
-        rimBaseMat,
-        topPlateMat,
-        outerNeonMat,
-        midRingMat,
-        innerRingMat,
-      };
       const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
       innerRing.rotation.x = -Math.PI / 2;
       innerRing.position.y = 0.025;
@@ -418,7 +381,6 @@ export default function AvatarStage3D({
       }
       resizeObs?.disconnect();
       controls?.dispose();
-      podiumColorRefs.current = {};
       if (sceneObj) {
         sceneObj.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
@@ -439,23 +401,14 @@ export default function AvatarStage3D({
     };
   }, [robloxUserId, shareToken]);
 
-  const isMono = theme === 'mono';
-
   return (
-    <div
-      className={`relative flex flex-col items-center justify-end h-72 my-2 rounded-2xl overflow-hidden border transition-colors duration-300 ${
-        isMono
-          ? 'border-white/15 bg-gradient-to-b from-[#16161a] via-[#0c0c0f] to-[#050507]'
-          : 'border-red-500/20 bg-gradient-to-b from-[#17090e] via-[#0d0508] to-[#060204]'
-      }`}
-    >
-      {/* Studio Backdrop Lighting + Subtle Perspective Depth */}
+    <div className="relative flex flex-col items-center justify-end h-72 my-2 rounded-2xl overflow-hidden border border-white/14 bg-gradient-to-b from-[#16161b] via-[#0c0c10] to-[#050507]">
+      {/* NOVA Studio Backdrop Lighting + Subtle Perspective Depth */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
-          backgroundImage: isMono
-            ? 'radial-gradient(ellipse 75% 58% at 50% 42%, rgba(255,255,255,0.12), transparent 70%), radial-gradient(ellipse 90% 35% at 50% 92%, rgba(228,228,231,0.12), transparent 70%)'
-            : 'radial-gradient(ellipse 75% 58% at 50% 42%, rgba(220,38,38,0.22), transparent 70%), radial-gradient(ellipse 90% 35% at 50% 92%, rgba(239,68,68,0.16), transparent 70%)',
+          backgroundImage:
+            'radial-gradient(ellipse 75% 58% at 50% 42%, rgba(255,255,255,0.11), transparent 70%), radial-gradient(ellipse 90% 35% at 50% 92%, rgba(228,228,231,0.10), transparent 70%)',
         }}
       />
       <div
@@ -466,9 +419,8 @@ export default function AvatarStage3D({
           className="w-full h-full origin-bottom"
           style={{
             transform: 'rotateX(68deg)',
-            backgroundImage: isMono
-              ? 'linear-gradient(to right, rgba(255,255,255,0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.28) 1px, transparent 1px)'
-              : 'linear-gradient(to right, rgba(239,68,68,0.3) 1px, transparent 1px), linear-gradient(to bottom, rgba(239,68,68,0.3) 1px, transparent 1px)',
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.26) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.26) 1px, transparent 1px)',
             backgroundSize: '20px 20px',
             WebkitMaskImage:
               'radial-gradient(ellipse 72% 85% at 50% 72%, #000 18%, transparent 82%)',
@@ -490,11 +442,7 @@ export default function AvatarStage3D({
       {status === 'ready3d' && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide backdrop-blur-md ${
-            isMono
-              ? 'border-white/20 bg-black/55 text-zinc-200'
-              : 'border-red-500/30 bg-[#12070a]/70 text-red-200/90'
-          }`}
+          className="pointer-events-none absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/60 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-zinc-200 backdrop-blur-md"
         >
           360°
         </span>
@@ -506,17 +454,9 @@ export default function AvatarStage3D({
           {status === 'loading' && (
             <div
               aria-hidden="true"
-              className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
-                isMono
-                  ? 'border-white/20 bg-black/60 text-zinc-200'
-                  : 'border-red-500/30 bg-[#12070a]/75 text-red-200'
-              }`}
+              className="absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-200 backdrop-blur-md"
             >
-              <span
-                className={`w-1.5 h-1.5 rounded-full animate-pulse ${
-                  isMono ? 'bg-white' : 'bg-red-400'
-                }`}
-              />
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
               <span>3D...</span>
             </div>
           )}
@@ -535,13 +475,7 @@ export default function AvatarStage3D({
               }}
             />
           ) : (
-            <div
-              className={`w-28 h-28 mb-8 rounded-full border flex items-center justify-center transition-colors ${
-                isMono
-                  ? 'border-white/25 bg-zinc-900/70 text-zinc-200'
-                  : 'border-red-500/40 bg-red-950/50 text-red-300'
-              }`}
-            >
+            <div className="w-28 h-28 mb-8 rounded-full border border-white/20 bg-zinc-900/75 flex items-center justify-center text-zinc-200">
               <Bot className="w-12 h-12" />
             </div>
           )}

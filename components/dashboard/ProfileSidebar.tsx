@@ -40,7 +40,6 @@ interface ProfileSidebarProps {
   onNextBot: () => void;
   vis: DashboardVisibility;
   hasRightColumn: boolean;
-  theme: 'kage' | 'mono';
   shareToken?: string;
   fallbackAvatarUrl?: string | null;
   level: number;
@@ -74,7 +73,6 @@ export default function ProfileSidebar({
   onNextBot,
   vis,
   hasRightColumn,
-  theme,
   shareToken,
   fallbackAvatarUrl,
   level,
@@ -166,7 +164,6 @@ export default function ProfileSidebar({
         robloxUserId={activeAccount.roblox_user_id}
         fallbackAvatarUrl={fallbackAvatarUrl}
         alt={activeAccount.roblox_username || activeAccount.bot_name}
-        theme={theme}
         shareToken={shareToken}
       />
 
@@ -214,11 +211,7 @@ export default function ProfileSidebar({
           </div>
           <div className="h-2 rounded-full border overflow-hidden bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)]">
             <div
-              className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${
-                theme === 'mono'
-                  ? 'from-zinc-400 via-zinc-100 to-white'
-                  : 'from-red-600 via-rose-500 to-amber-400'
-              }`}
+              className="h-full rounded-full bg-gradient-to-r from-zinc-400 via-zinc-100 to-white transition-all duration-500"
               style={{ width: `${level > 0 ? xpPct : 100}%` }}
             />
           </div>
@@ -532,7 +525,7 @@ export default function ProfileSidebar({
                   {activeTower?.event_rank_pct && (
                     <span className="text-zinc-400">
                       •{' '}
-                      <span className="text-rose-300 font-semibold">
+                      <span className="text-zinc-200 font-semibold">
                         {activeTower.event_rank_pct}
                       </span>
                     </span>

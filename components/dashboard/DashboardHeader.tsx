@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react';
 import {
   Bell,
   Clock,
-  Contrast,
   KeyRound,
   Layers,
   LogOut,
@@ -24,8 +23,6 @@ interface DashboardHeaderProps {
   accountsCount: number;
   readOnly: boolean;
   shareLabel?: string;
-  theme: 'kage' | 'mono';
-  toggleTheme: () => void;
   refreshing: boolean;
   onRefresh: () => void;
   onOpenShare: () => void;
@@ -72,8 +69,6 @@ export default function DashboardHeader({
   accountsCount,
   readOnly,
   shareLabel,
-  theme,
-  toggleTheme,
   refreshing,
   onRefresh,
   onOpenShare,
@@ -215,7 +210,7 @@ export default function DashboardHeader({
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[var(--ember-1)] text-[10px] font-bold text-white flex items-center justify-center shadow-[0_0_8px_var(--logo-glow)] tabular-nums">
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-white text-[10px] font-bold text-zinc-950 flex items-center justify-center shadow-[0_0_8px_rgba(255,255,255,0.45)] tabular-nums">
                     {unreadCount}
                   </span>
                 )}
@@ -275,20 +270,6 @@ export default function DashboardHeader({
                 </div>
               )}
             </div>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={theme === 'mono' ? 'สลับกลับธีม Kage แดง-ดำ' : 'สลับเป็นธีมขาวดำ'}
-              aria-label={theme === 'mono' ? 'สลับกลับธีม Kage' : 'สลับเป็นธีมขาวดำ'}
-              className="aa-btn !px-2.5 sm:!px-3"
-              aria-pressed={theme === 'mono'}
-            >
-              <Contrast className="w-4 h-4" />
-              <span className="hidden sm:inline text-xs">
-                {theme === 'mono' ? 'ขาวดำ' : 'Kage'}
-              </span>
-            </button>
 
             <button
               type="button"

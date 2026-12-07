@@ -41,7 +41,6 @@ interface InventoryPanelProps {
   activeAccount: Account;
   accountsLength: number;
   vis: DashboardVisibility;
-  theme: 'kage' | 'mono';
   activeTeam: TeamUnit[];
   activeCollectionUnits: CollectionUnit[];
   groupedUnits: GroupedCollectionUnit[];
@@ -126,7 +125,6 @@ export default function InventoryPanel({
   activeAccount,
   accountsLength,
   vis,
-  theme,
   activeTeam,
   activeCollectionUnits,
   groupedUnits,
@@ -585,9 +583,7 @@ export default function InventoryPanel({
                     aria-selected={isSelected}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border tabular-nums ${
                       isSelected
-                        ? theme === 'mono'
-                          ? 'bg-white text-zinc-950 border-white shadow-[0_0_12px_rgba(255,255,255,0.3)]'
-                          : 'bg-red-600/25 border-red-500/60 text-white shadow-[0_0_12px_rgba(239,68,68,0.25)]'
+                        ? 'bg-white text-zinc-950 border-white shadow-[0_0_12px_rgba(255,255,255,0.22)]'
                         : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -661,9 +657,7 @@ export default function InventoryPanel({
                 onClick={() => setInventoryTab('all')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 tabular-nums ${
                   inventoryTab === 'all'
-                    ? theme === 'mono'
-                      ? 'bg-white text-zinc-950 border-white'
-                      : 'bg-red-500/25 border-red-400/60 text-white'
+                    ? 'bg-white text-zinc-950 border-white'
                     : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -679,9 +673,7 @@ export default function InventoryPanel({
                     onClick={() => setInventoryTab(sub.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 tabular-nums ${
                       active
-                        ? theme === 'mono'
-                          ? 'bg-white text-zinc-950 border-white'
-                          : 'bg-red-500/25 border-red-400/60 text-white'
+                        ? 'bg-white text-zinc-950 border-white'
                         : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -708,9 +700,7 @@ export default function InventoryPanel({
                     onClick={() => setLootViewMode(m.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer tabular-nums ${
                       lootViewMode === m.id
-                        ? theme === 'mono'
-                          ? 'bg-white text-zinc-950 border-white'
-                          : 'bg-emerald-500/25 border-emerald-400/60 text-emerald-100'
+                        ? 'bg-white text-zinc-950 border-white'
                         : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -733,9 +723,7 @@ export default function InventoryPanel({
                     onClick={() => setLootScope(sc.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
                       lootScope === sc.id
-                        ? theme === 'mono'
-                          ? 'bg-zinc-200 text-zinc-950 border-zinc-200'
-                          : 'bg-red-500/25 border-red-400/60 text-red-100'
+                        ? 'bg-zinc-200 text-zinc-950 border-zinc-200'
                         : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -753,9 +741,7 @@ export default function InventoryPanel({
                     onClick={() => setHours(h)}
                     className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border cursor-pointer transition-colors ${
                       hours === h
-                        ? theme === 'mono'
-                          ? 'bg-white text-zinc-950 border-white'
-                          : 'bg-amber-500/25 border-amber-400/60 text-amber-100'
+                        ? 'bg-white text-zinc-950 border-white'
                         : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -793,9 +779,7 @@ export default function InventoryPanel({
                     onClick={() => setUnitFilter(uf.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer tabular-nums ${
                       unitFilter === uf.id
-                        ? theme === 'mono'
-                          ? 'bg-white text-zinc-950 border-white'
-                          : 'bg-amber-500/25 border-amber-400/60 text-amber-100'
+                        ? 'bg-white text-zinc-950 border-white'
                         : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
@@ -845,7 +829,7 @@ export default function InventoryPanel({
                       onClick={() => setPortalKind(kind)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
                         portalKind === kind
-                          ? 'bg-red-500/25 border-red-400/60 text-red-100'
+                          ? 'bg-white text-zinc-950 border-white'
                           : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
@@ -918,7 +902,7 @@ export default function InventoryPanel({
                             width={64}
                             height={64}
                             loading="lazy"
-                            className={`w-16 h-16 drop-shadow-[0_0_12px_rgba(220,38,38,0.4)] ${
+                            className={`w-16 h-16 drop-shadow-[0_0_12px_rgba(255,255,255,0.22)] ${
                               icon.includes('dawn_coin')
                                 ? 'rounded-full object-cover'
                                 : 'rounded-xl object-contain'
@@ -1229,7 +1213,7 @@ export default function InventoryPanel({
                           width={64}
                           height={64}
                           loading="lazy"
-                          className={`w-16 h-16 drop-shadow-[0_0_12px_rgba(220,38,38,0.4)] ${
+                          className={`w-16 h-16 drop-shadow-[0_0_12px_rgba(255,255,255,0.22)] ${
                             icon.includes('dawn_coin')
                               ? 'rounded-full object-cover'
                               : 'rounded-xl object-contain'

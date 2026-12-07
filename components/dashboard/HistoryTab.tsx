@@ -431,10 +431,10 @@ export default function HistoryTab({
                 : isPortal
                 ? 'from-fuchsia-600/70 via-purple-800/75 to-[#12071d]'
                 : isDungeon
-                ? 'from-red-600/70 via-rose-900/75 to-[#160508]'
+                ? 'from-zinc-400/35 via-zinc-800/75 to-[#09090d]'
                 : isChallenge
                 ? 'from-amber-500/70 via-orange-800/75 to-[#190d05]'
-                : 'from-rose-600/60 via-red-900/75 to-[#120609]';
+                : 'from-zinc-400/30 via-zinc-800/70 to-[#09090d]';
 
               const modeLabel = isChestLog
                 ? 'เปิดกล่อง'
