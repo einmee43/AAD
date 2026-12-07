@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { createServerSupabase } from '@/lib/supabase/server';
 import LoginScreen from '@/components/LoginScreen';
 import DashboardClient from '@/components/DashboardClient';
+import AppLoading from '@/app/loading';
 
 async function HomeContent({
   searchParams,
@@ -42,13 +43,7 @@ export default function Home({
   searchParams: Promise<{ error?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-zinc-950 text-zinc-400 flex items-center justify-center text-sm">
-          Loading...
-        </div>
-      }
-    >
+    <Suspense fallback={<AppLoading />}>
       <HomeContent searchParams={searchParams} />
     </Suspense>
   );

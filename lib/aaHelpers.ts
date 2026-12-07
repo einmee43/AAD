@@ -364,11 +364,18 @@ export function getUnitCardTheme(
       innerBg: 'linear-gradient(180deg, #1e2348 0%, #0f1228 100%)',
     };
   }
-  if (r === 'rare' || r === 'common') {
+  if (r === 'rare') {
     return {
       frame:
         'p-[2.5px] bg-gradient-to-b from-sky-300 via-sky-500 to-slate-700 shadow-[0_0_10px_rgba(56,189,248,0.2)]',
       innerBg: 'linear-gradient(180deg, #16293d 0%, #0b1622 100%)',
+    };
+  }
+  if (r === 'common') {
+    return {
+      frame:
+        'p-[2.5px] bg-gradient-to-b from-zinc-400 via-zinc-500 to-zinc-700 shadow-[0_0_8px_rgba(161,161,170,0.14)]',
+      innerBg: 'linear-gradient(180deg, #222328 0%, #121216 100%)',
     };
   }
   return {
@@ -385,11 +392,13 @@ export function formatCompact(n: number): string {
 }
 
 export function formatDuration(sec: number): string {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  if (h > 0) return `${h} ชม. ${m} น.`;
-  return `${m}m ${s}s`;
+  const total = Math.max(0, Math.round(sec));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return m > 0 ? `${h} ชม. ${m} น.` : `${h} ชม.`;
+  if (m > 0) return s > 0 ? `${m} น. ${s} วิ` : `${m} น.`;
+  return `${s} วิ`;
 }
 
 export function timeAgo(iso: string): string {
@@ -543,12 +552,20 @@ export function getRarityStyle(rarity?: string, name?: string) {
       badge: 'bg-indigo-500/15 text-indigo-200 border-indigo-400/40',
     };
   }
-  if (r === 'rare' || r === 'common') {
+  if (r === 'rare') {
     return {
-      label: r === 'common' ? 'Common' : 'Rare',
+      label: 'Rare',
       card: 'border-sky-400/40 bg-gradient-to-b from-sky-950/35 to-[#0c1522] shadow-[0_0_12px_rgba(56,189,248,0.12)]',
       text: 'text-sky-300',
       badge: 'bg-sky-500/15 text-sky-200 border-sky-400/35',
+    };
+  }
+  if (r === 'common') {
+    return {
+      label: 'Common',
+      card: 'border-zinc-500/35 bg-gradient-to-b from-zinc-900/50 to-[#111114] shadow-[0_0_10px_rgba(161,161,170,0.08)]',
+      text: 'text-zinc-300',
+      badge: 'bg-zinc-500/15 text-zinc-200 border-zinc-400/35',
     };
   }
   if (n.includes('dawn coin')) {

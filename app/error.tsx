@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect } from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
+import KageBackdrop from '@/components/KageBackdrop';
+import NextyLogo from '@/components/NextyLogo';
 
 export default function AppError({
   error,
@@ -15,9 +18,13 @@ export default function AppError({
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-[#070506] text-zinc-100 flex items-center justify-center p-6">
-      <div className="max-w-md w-full rounded-2xl border border-red-500/30 bg-[#13080b]/95 p-6 text-center space-y-4 shadow-2xl">
-        <div className="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/35 flex items-center justify-center mx-auto text-red-300">
+    <div className="min-h-screen bg-[var(--color-canvas)] text-zinc-100 relative overflow-hidden flex items-center justify-center p-6">
+      <KageBackdrop />
+      <div className="relative z-10 max-w-md w-full rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface-1)]/92 backdrop-blur-xl p-7 text-center space-y-5 shadow-2xl animate-fade-slide">
+        <div className="flex justify-center">
+          <NextyLogo size="sm" />
+        </div>
+        <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center mx-auto text-rose-300">
           <AlertTriangle className="w-6 h-6" />
         </div>
         <div className="space-y-1.5">
@@ -26,17 +33,23 @@ export default function AppError({
             ระบบไม่สามารถแสดงผลส่วนนี้ได้ชั่วคราว กรุณาลองโหลดใหม่อีกครั้ง
           </p>
           {error.digest && (
-            <p className="text-[11px] font-mono text-zinc-500">Ref: {error.digest}</p>
+            <p className="text-[11px] font-mono text-zinc-400">Ref: {error.digest}</p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={reset}
-          className="aa-btn aa-btn--primary mx-auto"
-        >
-          <RefreshCw className="w-4 h-4" />
-          <span>ลองใหม่</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={reset}
+            className="aa-btn aa-btn--primary"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>ลองใหม่</span>
+          </button>
+          <Link href="/" className="aa-btn">
+            <Home className="w-4 h-4" />
+            <span>กลับหน้าหลัก</span>
+          </Link>
+        </div>
       </div>
     </div>
   );

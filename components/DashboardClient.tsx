@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Bot, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Bot, KeyRound, RefreshCw, WifiOff } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import KageBackdrop from '@/components/KageBackdrop';
 import { ALL_SHARE_CURRENCIES, type ShareCurrencyKey } from '@/lib/shareConfig';
@@ -37,6 +37,10 @@ import UnitModal from '@/components/dashboard/UnitModal';
 import BattlePassModal from '@/components/dashboard/BattlePassModal';
 import ToastStack from '@/components/dashboard/ToastStack';
 
+type ExtendedDashboardClientProps = DashboardClientProps & {
+  expiresAt?: number | null;
+};
+
 export default function DashboardClient({
   user,
   readOnly = false,
@@ -44,13 +48,19 @@ export default function DashboardClient({
   shareLabel,
   initialHours = 24,
   initialShareConfig,
-}: DashboardClientProps) {
+  expiresAt = null,
+}: ExtendedDashboardClientProps) {
   const [rawTab, setTab] = useState<'profile' | 'overview' | 'history' | 'keys'>('profile');
-  const [theme, setTheme] = useState<'kage' | 'mono'>('kage');
+  const [theme, setTheme] = useState<'kage' | 'mono'>(() => {
+    if (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'mono') {
+      return 'mono';
+    }
+    return 'kage';
+  });
   const [hours, setHours] = useState(initialHours);
   const [selectedIdx, setSelectedIdx] = useState(0);
 
-  // Filters & Modals
+  // Filters & Modals (split search per tab to prevent cross-tab filter leakage)
   const [rawInventoryTab, setInventoryTab] = useState<InventoryTab>('gained');
   const [unitFilter, setUnitFilter] = useState<'ALL' | 'shiny' | 'trait' | 'equipped'>('ALL');
   const [rarityFilter, setRarityFilter] = useState<
@@ -58,7 +68,8 @@ export default function DashboardClient({
   >('ALL');
   const [portalKind, setPortalKind] = useState<string>('ALL');
   const [portalTier, setPortalTier] = useState<string>('ALL');
-  const [search, setSearch] = useState('');
+  const [inventorySearch, setInventorySearch] = useState('');
+  const [historySearch, setHistorySearch] = useState('');
   const [selectedUnitModal, setSelectedUnitModal] = useState<GroupedCollectionUnit | null>(null);
   const [showBpModal, setShowBpModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -68,6 +79,8 @@ export default function DashboardClient({
   const [botFilter, setBotFilter] = useState('ALL');
   const [resultFilter, setResultFilter] = useState('ALL');
   const [showAlerts, setShowAlerts] = useState(false);
+  const [clearingLogs, setClearingLogs] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Clipboard feedback with cleanup timer
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -94,6 +107,7 @@ export default function DashboardClient({
   const {
     accounts,
     logs,
+    logsTruncated,
     snapshots,
     keys,
     shareConfig,
@@ -103,10 +117,14 @@ export default function DashboardClient({
     refreshing,
     fetchError,
     sessionExpired,
+    lastSyncedAt,
+    isOffline,
     alerts,
     setAlerts,
     toasts,
     dismissToast,
+    pauseToast,
+    resumeToast,
     unreadCount,
     setUnreadCount,
     fetchDashboard,
@@ -120,27 +138,16 @@ export default function DashboardClient({
     initialShareConfig,
   });
 
-  // Theme persistence (Kage Crimson <-> Noir White/Black)
+  // Theme persistence (synced with app/layout.tsx pre-hydration script)
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('nexty_theme');
-      if (saved === 'mono') {
-        const id = requestAnimationFrame(() => setTheme('mono'));
-        return () => cancelAnimationFrame(id);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next = prev === 'kage' ? 'mono' : 'kage';
       try {
+        localStorage.setItem('aa_theme', next);
         localStorage.setItem('nexty_theme', next);
       } catch {
         // ignore storage errors
@@ -330,8 +337,8 @@ export default function DashboardClient({
       const normRarity = normalizeUnitRarityLabel(u.rarity, u.name);
       if (rarityFilter !== 'ALL' && normRarity !== rarityFilter) continue;
 
-      if (search.trim()) {
-        const q = search.toLowerCase();
+      if (inventorySearch.trim()) {
+        const q = inventorySearch.toLowerCase();
         const tDisp = (
           u.trait_name || (u.trait ? TRAIT_DISPLAY_NAME[u.trait] || u.trait : '')
         ).toLowerCase();
@@ -389,7 +396,7 @@ export default function DashboardClient({
       if (a.maxXp !== b.maxXp) return b.maxXp - a.maxXp;
       return a.name.localeCompare(b.name);
     });
-  }, [activeCollectionUnits, unitFilter, rarityFilter, search]);
+  }, [activeCollectionUnits, unitFilter, rarityFilter, inventorySearch]);
 
   useEffect(() => {
     return fetchMissingUnitIcons(activeTeam, groupedUnits, inventoryTab);
@@ -418,15 +425,15 @@ export default function DashboardClient({
     return logs.filter((log) => {
       if (botFilter !== 'ALL' && log.bot_name !== botFilter) return false;
       if (resultFilter !== 'ALL' && log.result !== resultFilter) return false;
-      if (search.trim()) {
-        const q = search.toLowerCase();
+      if (historySearch.trim()) {
+        const q = historySearch.toLowerCase();
         const inMap = log.map_name.toLowerCase().includes(q) || log.mode.toLowerCase().includes(q);
         const inRewards = (log.rewards || []).some((r) => r.name.toLowerCase().includes(q));
         return inMap || inRewards;
       }
       return true;
     });
-  }, [logs, botFilter, resultFilter, search]);
+  }, [logs, botFilter, resultFilter, historySearch]);
 
   const analytics = useMemo(() => {
     const matchLogs = logs.filter((l) => !(l.mode || '').toLowerCase().includes('chest'));
@@ -473,6 +480,18 @@ export default function DashboardClient({
     };
   }, [logs, accounts, hours]);
 
+  // Per-bot match stats for ProfileSidebar (so single-bot view reflects the active bot clearly)
+  const activeBotSidebarAnalytics = useMemo(() => {
+    const botName = activeAccount?.bot_name;
+    const botLogs = botName ? logs.filter((l) => l.bot_name === botName) : logs;
+    const matchLogs = botLogs.filter((l) => !(l.mode || '').toLowerCase().includes('chest'));
+    const totalRuns = matchLogs.length;
+    const wins = matchLogs.filter((l) => l.result === 'Win').length;
+    const winrate = totalRuns > 0 ? Math.round((wins / totalRuns) * 100) : 0;
+    const totalSec = matchLogs.reduce((acc, l) => acc + (l.duration_sec || 0), 0);
+    return { totalRuns, winrate, totalSec };
+  }, [logs, activeAccount?.bot_name]);
+
   const activeBotRunStats = useMemo(() => {
     const botName = activeAccount?.bot_name;
     const scoped =
@@ -518,13 +537,18 @@ export default function DashboardClient({
       .filter((item) => {
         const st = getRarityStyle(item.rarity, item.name);
         if (rarityFilter !== 'ALL' && st.label !== rarityFilter) return false;
-        if (search.trim() && !item.name.toLowerCase().includes(search.toLowerCase())) return false;
+        if (
+          inventorySearch.trim() &&
+          !item.name.toLowerCase().includes(inventorySearch.toLowerCase())
+        ) {
+          return false;
+        }
         return true;
       })
       .sort((a, b) => b.amount - a.amount);
 
     return { latestRun, runCount, denominator, sortedLoot };
-  }, [logs, activeAccount?.bot_name, lootScope, lootViewMode, rarityFilter, search]);
+  }, [logs, activeAccount?.bot_name, lootScope, lootViewMode, rarityFilter, inventorySearch]);
 
   const filteredLootSummary = useMemo(() => {
     const runCount = filteredLogs.length;
@@ -564,14 +588,23 @@ export default function DashboardClient({
     window.location.reload();
   };
 
+  // Inline confirmation lives inside HistoryTab — no blocking window.confirm()
   const handleClearLogs = async () => {
-    if (readOnly) return;
-    if (!confirm('ลบประวัติ Run Logs ทั้งหมดใช่ไหมครับ?')) return;
+    if (readOnly || clearingLogs) return;
+    setClearingLogs(true);
+    setActionError(null);
     try {
       const res = await fetch('/api/dashboard?action=clear_logs', { method: 'DELETE' });
-      if (res.ok) await fetchDashboard();
+      if (res.ok) {
+        await fetchDashboard();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setActionError(data?.error || `ล้างประวัติไม่สำเร็จ (${res.status})`);
+      }
     } catch {
-      // handled on next poll
+      setActionError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์เพื่อล้างประวัติได้');
+    } finally {
+      setClearingLogs(false);
     }
   };
 
@@ -581,14 +614,10 @@ export default function DashboardClient({
   const hasRightColumn =
     vis.status || vis.units || allowedInventoryTabs.length > 0 || vis.history;
 
+  const bannerMessage = fetchError || actionError;
+
   return (
-    <div
-      className={`kage-mono-shell text-zinc-100 relative overflow-x-hidden flex flex-col transition-colors duration-300 ${
-        theme === 'mono' ? 'bg-[#060607]' : 'bg-[#070506]'
-      } ${
-        tab === 'profile' ? 'min-h-screen lg:h-screen lg:overflow-hidden' : 'min-h-screen'
-      }`}
-    >
+    <div className="kage-mono-shell min-h-screen bg-[var(--color-canvas)] text-zinc-100 relative overflow-x-hidden flex flex-col transition-colors duration-300">
       <KageBackdrop theme={theme} />
 
       <DashboardHeader
@@ -611,10 +640,31 @@ export default function DashboardClient({
         showAlerts={showAlerts}
         setShowAlerts={setShowAlerts}
         onResetUnread={() => setUnreadCount(0)}
+        lastSyncedAt={lastSyncedAt}
+        isOffline={isOffline}
+        expiresAt={expiresAt}
+        hours={hours}
       />
 
-      {/* Network / Session Error Banner */}
-      {fetchError && (
+      {/* Immediate Offline Banner */}
+      {isOffline && (
+        <div
+          role="status"
+          className="relative z-20 max-w-[1520px] w-full mx-auto px-4 sm:px-8 pt-3 shrink-0"
+        >
+          <div className="rounded-xl border border-amber-500/40 bg-amber-950/75 backdrop-blur-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-100">
+            <div className="flex items-center gap-2">
+              <WifiOff className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>
+                คุณกำลังออฟไลน์ ข้อมูลที่แสดงอาจไม่เป็นปัจจุบัน ระบบจะซิงค์ให้อัตโนมัติเมื่อเชื่อมต่อกลับมา
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Network / Session / Action Error Banner */}
+      {bannerMessage && (
         <div
           role="alert"
           className="relative z-20 max-w-[1520px] w-full mx-auto px-4 sm:px-8 pt-3 shrink-0"
@@ -622,7 +672,7 @@ export default function DashboardClient({
           <div className="rounded-xl border border-rose-500/40 bg-rose-950/75 backdrop-blur-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-100">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-              <span>{fetchError}</span>
+              <span>{bannerMessage}</span>
             </div>
             <div className="flex items-center gap-2">
               {sessionExpired ? (
@@ -636,7 +686,10 @@ export default function DashboardClient({
               ) : (
                 <button
                   type="button"
-                  onClick={fetchDashboard}
+                  onClick={() => {
+                    setActionError(null);
+                    void fetchDashboard();
+                  }}
                   className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
@@ -648,16 +701,18 @@ export default function DashboardClient({
         </div>
       )}
 
-      <main
-        className={`relative z-10 w-full max-w-[1520px] mx-auto px-4 sm:px-8 py-5 ${
-          tab === 'profile' ? 'lg:flex-1 lg:min-h-0 lg:overflow-hidden flex flex-col' : 'space-y-6'
-        }`}
-      >
+      <main className="relative z-10 w-full max-w-[1520px] mx-auto px-4 sm:px-8 py-5 flex-1">
         {tab === 'profile' && (
           <>
             {initialLoading ? (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:flex-1 lg:min-h-0">
-                <div className="lg:col-span-4 rounded-2xl border border-red-500/20 bg-[#13080b]/70 p-5 space-y-4 animate-pulse">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-pulse">
+                <div
+                  className={`${
+                    !hasRightColumn
+                      ? 'lg:col-span-12 max-w-2xl w-full mx-auto'
+                      : 'lg:col-span-4'
+                  } rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/80 p-5 space-y-4`}
+                >
                   <div className="h-5 w-36 rounded bg-white/10" />
                   <div className="h-72 rounded-2xl bg-white/5" />
                   <div className="grid grid-cols-2 gap-2.5">
@@ -667,39 +722,57 @@ export default function DashboardClient({
                     <div className="h-14 rounded-xl bg-white/5" />
                   </div>
                 </div>
-                <div className="lg:col-span-8 space-y-4 animate-pulse">
-                  <div className="h-28 rounded-2xl border border-red-500/20 bg-[#13080b]/70" />
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="h-20 rounded-2xl bg-[#13080b]/70" />
-                    <div className="h-20 rounded-2xl bg-[#13080b]/70" />
-                    <div className="h-20 rounded-2xl bg-[#13080b]/70" />
-                    <div className="h-20 rounded-2xl bg-[#13080b]/70" />
+                {hasRightColumn && (
+                  <div className="lg:col-span-8 space-y-4">
+                    <div className="h-28 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/80" />
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="h-20 rounded-2xl bg-[var(--color-surface-1)]/80" />
+                      <div className="h-20 rounded-2xl bg-[var(--color-surface-1)]/80" />
+                      <div className="h-20 rounded-2xl bg-[var(--color-surface-1)]/80" />
+                      <div className="h-20 rounded-2xl bg-[var(--color-surface-1)]/80" />
+                    </div>
+                    <div className="h-64 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/80" />
                   </div>
-                  <div className="h-64 rounded-2xl border border-red-500/20 bg-[#13080b]/70" />
-                </div>
+                )}
               </div>
             ) : accounts.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-red-500/30 bg-[#13080b]/60 p-10 text-center space-y-3">
-                <Bot className="w-10 h-10 text-red-400 mx-auto" />
-                <h2 className="text-base font-semibold">ยังไม่มีบอทเชื่อมต่อเข้ามา</h2>
-                <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                  {readOnly ? (
-                    'ยังไม่มีข้อมูลบอทที่ออนไลน์ในขณะนี้ ระบบจะอัปเดตอัตโนมัติทันทีเมื่อบอทเริ่มทำงานครับ'
-                  ) : (
-                    <>
-                      ไปที่แท็บ <strong>API Keys</strong> เพื่อคัดลอกโค้ดไปรันใน MuMu
-                      แล้วการ์ดโปรไฟล์ตัวละครจะเด้งขึ้นมาอัตโนมัติครับ
-                    </>
-                  )}
-                </p>
+              <div className="rounded-2xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-1)]/75 p-10 text-center space-y-4">
+                <Bot className="w-10 h-10 text-[var(--ember-1)] mx-auto" />
+                <div className="space-y-1.5">
+                  <h2 className="text-base font-semibold">ยังไม่มีบอทเชื่อมต่อเข้ามา</h2>
+                  <p className="text-xs text-zinc-400 max-w-md mx-auto">
+                    {readOnly ? (
+                      'ยังไม่มีข้อมูลบอทที่ออนไลน์ในขณะนี้ ระบบจะอัปเดตอัตโนมัติทันทีเมื่อบอทเริ่มทำงานครับ'
+                    ) : (
+                      <>
+                        ไปที่แท็บ <strong>API Keys</strong> เพื่อสร้างคีย์และคัดลอกโค้ดไปรันใน MuMu
+                        แล้วการ์ดโปรไฟล์ตัวละครจะเด้งขึ้นมาอัตโนมัติครับ
+                      </>
+                    )}
+                  </p>
+                </div>
+                {!readOnly && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setTab('keys')}
+                      className="aa-btn aa-btn--primary"
+                    >
+                      <KeyRound className="w-4 h-4" />
+                      <span>ไปตั้งค่า API Keys</span>
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               /* NOTE: No key={activeAccount.id} here so AvatarStage3D stays mounted across bot switches */
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:flex-1 lg:min-h-0 items-stretch animate-fade-slide">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-fade-slide">
                 <ProfileSidebar
+                  accounts={accounts}
                   activeAccount={activeAccount!}
                   accountsLength={accounts.length}
                   selectedIdx={selectedIdx}
+                  onSelectBot={setSelectedIdx}
                   onPrevBot={() =>
                     setSelectedIdx((i) => (i - 1 + accounts.length) % accounts.length)
                   }
@@ -725,7 +798,8 @@ export default function DashboardClient({
                   activeStarRemRegular={activeStarRemRegular}
                   activeBattlePass={activeBattlePass}
                   activeTower={activeTower}
-                  analytics={analytics}
+                  analytics={activeBotSidebarAnalytics}
+                  analyticsScopeLabel={activeAccount?.bot_name || 'บอทนี้'}
                   onOpenBattlePass={() => setShowBpModal(true)}
                 />
 
@@ -755,8 +829,8 @@ export default function DashboardClient({
                     setPortalKind={setPortalKind}
                     portalTier={portalTier}
                     setPortalTier={setPortalTier}
-                    search={search}
-                    setSearch={setSearch}
+                    search={inventorySearch}
+                    setSearch={setInventorySearch}
                     lootViewMode={lootViewMode}
                     setLootViewMode={setLootViewMode}
                     lootScope={lootScope}
@@ -801,8 +875,8 @@ export default function DashboardClient({
             analytics={analytics}
             hours={hours}
             setHours={setHours}
-            search={search}
-            setSearch={setSearch}
+            search={historySearch}
+            setSearch={setHistorySearch}
             botFilter={botFilter}
             setBotFilter={setBotFilter}
             resultFilter={resultFilter}
@@ -810,6 +884,8 @@ export default function DashboardClient({
             readOnly={readOnly}
             onClearLogs={handleClearLogs}
             getRewardIcon={getRewardIcon}
+            logsTruncated={logsTruncated}
+            clearingLogs={clearingLogs}
           />
         )}
 
@@ -855,7 +931,12 @@ export default function DashboardClient({
         />
       )}
 
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
+      <ToastStack
+        toasts={toasts}
+        onDismiss={dismissToast}
+        onPauseToast={pauseToast}
+        onResumeToast={resumeToast}
+      />
     </div>
   );
 }

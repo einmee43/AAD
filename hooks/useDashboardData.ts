@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ShareVisibilityConfig } from '@/lib/shareConfig';
 import {
   formatDuration,
@@ -25,6 +25,33 @@ interface UseDashboardDataOptions {
   initialShareConfig?: ShareVisibilityConfig;
 }
 
+interface ToastTimerEntry {
+  timer: ReturnType<typeof setTimeout> | null;
+  startedAt: number;
+  remainingMs: number;
+}
+
+const TOAST_DURATION_MS = 7000;
+const TOAST_MIN_RESUME_MS = 1000;
+
+function subscribeOnlineStatus(callback: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+
+function getOfflineSnapshot(): boolean {
+  return typeof navigator !== 'undefined' ? !navigator.onLine : false;
+}
+
+function getServerOfflineSnapshot(): boolean {
+  return false;
+}
+
 export function useDashboardData({
   hours,
   readOnly,
@@ -33,6 +60,7 @@ export function useDashboardData({
 }: UseDashboardDataOptions) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [logs, setLogs] = useState<RunLog[]>([]);
+  const [logsTruncated, setLogsTruncated] = useState(false);
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
   const [keys, setKeys] = useState<ApiKeyRow[]>([]);
   const [shareConfig, setShareConfig] = useState<ShareVisibilityConfig | null>(
@@ -42,8 +70,14 @@ export function useDashboardData({
   const [unitIconCache, setUnitIconCache] = useState<Record<string, string>>({});
   const [initialLoading, setInitialLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const isOffline = useSyncExternalStore(
+    subscribeOnlineStatus,
+    getOfflineSnapshot,
+    getServerOfflineSnapshot
+  );
 
   // In-web alerts & toasts with decoupled per-toast timers
   const [alerts, setAlerts] = useState<WebAlert[]>([]);
@@ -59,7 +93,7 @@ export function useDashboardData({
     >
   >(new Map());
   const towerInitializedRef = useRef(false);
-  const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const toastTimersRef = useRef<Map<string, ToastTimerEntry>>(new Map());
 
   const inFlightDashRef = useRef<AbortController | null>(null);
   const avatarCacheRef = useRef(avatarCache);
@@ -79,30 +113,56 @@ export function useDashboardData({
     setUnreadCount((c) => c + newAlerts.length);
     setToasts((prev) => [...newAlerts, ...prev].slice(0, 3));
 
+    const now = Date.now();
     for (const a of newAlerts) {
       const existing = toastTimersRef.current.get(a.id);
-      if (existing) clearTimeout(existing);
+      if (existing?.timer) clearTimeout(existing.timer);
       const timer = setTimeout(() => {
         toastTimersRef.current.delete(a.id);
         setToasts((prev) => prev.filter((t) => t.id !== a.id));
-      }, 7000);
-      toastTimersRef.current.set(a.id, timer);
+      }, TOAST_DURATION_MS);
+      toastTimersRef.current.set(a.id, {
+        timer,
+        startedAt: now,
+        remainingMs: TOAST_DURATION_MS,
+      });
     }
+  }, []);
+
+  const pauseToast = useCallback((id: string) => {
+    const entry = toastTimersRef.current.get(id);
+    if (!entry || !entry.timer) return;
+    clearTimeout(entry.timer);
+    const elapsed = Date.now() - entry.startedAt;
+    entry.remainingMs = Math.max(TOAST_MIN_RESUME_MS, entry.remainingMs - elapsed);
+    entry.timer = null;
+  }, []);
+
+  const resumeToast = useCallback((id: string) => {
+    const entry = toastTimersRef.current.get(id);
+    if (!entry || entry.timer) return;
+    entry.startedAt = Date.now();
+    entry.timer = setTimeout(() => {
+      toastTimersRef.current.delete(id);
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, entry.remainingMs);
   }, []);
 
   const dismissToast = useCallback((id: string) => {
     const existing = toastTimersRef.current.get(id);
-    if (existing) {
-      clearTimeout(existing);
-      toastTimersRef.current.delete(id);
+    if (existing?.timer) {
+      clearTimeout(existing.timer);
     }
+    toastTimersRef.current.delete(id);
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   useEffect(() => {
     const timers = toastTimersRef.current;
     return () => {
-      timers.forEach((t) => clearTimeout(t));
+      timers.forEach((entry) => {
+        if (entry.timer) clearTimeout(entry.timer);
+      });
       timers.clear();
     };
   }, []);
@@ -153,8 +213,10 @@ export function useDashboardData({
 
         setAccounts(data.accounts || []);
         setLogs(data.run_logs || []);
+        setLogsTruncated(Boolean(data.logsTruncated));
         setSnapshots(data.snapshots || []);
         if (data.share_config) setShareConfig(data.share_config);
+        setLastSyncedAt(Date.now());
         setFetchError(null);
         setSessionExpired(false);
 
@@ -462,6 +524,7 @@ export function useDashboardData({
   return {
     accounts,
     logs,
+    logsTruncated,
     snapshots,
     keys,
     shareConfig,
@@ -469,12 +532,16 @@ export function useDashboardData({
     unitIconCache,
     initialLoading,
     refreshing,
+    lastSyncedAt,
+    isOffline,
     fetchError,
     sessionExpired,
     alerts,
     setAlerts,
     toasts,
     dismissToast,
+    pauseToast,
+    resumeToast,
     unreadCount,
     setUnreadCount,
     fetchDashboard,

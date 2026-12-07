@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Outfit } from "next/font/google";
+import { Geist, Geist_Mono, IBM_Plex_Sans_Thai, Outfit } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,6 +17,14 @@ const outfit = Outfit({
   subsets: ["latin"],
   weight: ["400", "600", "700"],
 });
+
+const ibmPlexSansThai = IBM_Plex_Sans_Thai({
+  variable: "--font-thai",
+  subsets: ["thai", "latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('aa_theme')||localStorage.getItem('nexty_theme');if(t==='mono'){document.documentElement.dataset.theme='mono';}}catch(e){}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://aad-hazel.vercel.app"),
@@ -48,8 +56,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="th"
-      className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} ${ibmPlexSansThai.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         {children}
       </body>

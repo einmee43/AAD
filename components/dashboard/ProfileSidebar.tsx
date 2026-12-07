@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -9,6 +10,7 @@ import {
   Flame,
   Layers,
 } from 'lucide-react';
+import StatusPill from '@/components/ui/StatusPill';
 import {
   formatCompact,
   formatDuration,
@@ -22,16 +24,18 @@ import {
 const AvatarStage3D = dynamic(() => import('@/components/AvatarStage3D'), {
   ssr: false,
   loading: () => (
-    <div className="h-72 my-2 rounded-2xl border border-red-500/20 bg-[#110609]/80 flex items-center justify-center">
-      <div className="w-7 h-7 rounded-full border-2 border-red-500/30 border-t-red-500 animate-spin" />
+    <div className="h-72 my-2 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)]/80 flex items-center justify-center">
+      <div className="w-7 h-7 rounded-full border-2 border-[var(--color-border-subtle)] border-t-[var(--ember-1)] animate-spin" />
     </div>
   ),
 });
 
 interface ProfileSidebarProps {
+  accounts?: Account[];
   activeAccount: Account;
   accountsLength: number;
   selectedIdx: number;
+  onSelectBot?: (idx: number) => void;
   onPrevBot: () => void;
   onNextBot: () => void;
   vis: DashboardVisibility;
@@ -56,13 +60,16 @@ interface ProfileSidebarProps {
     winrate: number;
     totalRuns: number;
   };
+  analyticsScopeLabel?: string;
   onOpenBattlePass: () => void;
 }
 
 export default function ProfileSidebar({
+  accounts = [],
   activeAccount,
   accountsLength,
   selectedIdx,
+  onSelectBot,
   onPrevBot,
   onNextBot,
   vis,
@@ -83,6 +90,7 @@ export default function ProfileSidebar({
   activeBattlePass,
   activeTower,
   analytics,
+  analyticsScopeLabel = 'สถิติบอทนี้',
   onOpenBattlePass,
 }: ProfileSidebarProps) {
   const evMaxFromMap = activeTower?.event_floors
@@ -102,47 +110,55 @@ export default function ProfileSidebar({
       className={`${
         !hasRightColumn
           ? 'lg:col-span-12 max-w-2xl w-full mx-auto'
-          : 'lg:col-span-4'
-      } rounded-2xl border p-5 relative overflow-y-auto kage-scroll transition-all duration-300 border-red-500/35 bg-gradient-to-b from-[#1a0b0f]/92 via-[#11080a]/92 to-[#0b0607]/95 shadow-[0_0_40px_rgba(220,38,38,0.16)]`}
+          : 'lg:col-span-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start'
+      } rounded-2xl border p-5 relative lg:overflow-y-auto kage-scroll transition-all duration-300 border-[var(--color-border-strong)] bg-[var(--color-surface-1)]/92 shadow-[0_0_40px_var(--logo-glow)]`}
     >
+      {/* Quick Bot Selector Dropdown when managing 2+ bots */}
+      {accountsLength > 1 && accounts.length > 1 && onSelectBot && (
+        <div className="mb-3.5">
+          <label htmlFor="profile-bot-select" className="sr-only">
+            เลือกบอท
+          </label>
+          <div className="relative">
+            <select
+              id="profile-bot-select"
+              value={selectedIdx}
+              onChange={(e) => onSelectBot(Number(e.target.value))}
+              className="w-full appearance-none pl-3 pr-9 py-2 text-xs font-semibold rounded-xl bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)] text-zinc-100 hover:border-[var(--color-border-strong)] cursor-pointer transition-colors"
+            >
+              {accounts.map((acc, idx) => {
+                const dot =
+                  acc.live_status === 'farming'
+                    ? '🟢'
+                    : acc.live_status === 'lobby'
+                    ? '🟡'
+                    : '🔴';
+                return (
+                  <option key={acc.id} value={idx} className="bg-zinc-950 text-zinc-100">
+                    {dot} {acc.bot_name}
+                    {acc.roblox_username ? ` (${acc.roblox_username})` : ''}
+                  </option>
+                );
+              })}
+            </select>
+            <ChevronDown className="w-4 h-4 text-zinc-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+          </div>
+        </div>
+      )}
+
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between gap-2 mb-4">
         <div className="min-w-0">
           <div className="text-sm font-bold tracking-wider uppercase text-white flex items-center gap-2 truncate">
-            <Flame className="w-4 h-4 text-red-400 shrink-0" />
+            <Flame className="w-4 h-4 text-[var(--ember-1)] shrink-0" />
             <span className="truncate">{activeAccount.bot_name}</span>
           </div>
-          <div className="text-[11px] text-red-300/60 truncate">
+          <div className="text-[11px] text-[var(--color-muted)] truncate">
             {activeAccount.roblox_username || 'Roblox Player'}
           </div>
         </div>
 
-        {vis.status && (
-          <span
-            className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border font-medium shrink-0 ${
-              activeAccount.live_status === 'farming'
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                : activeAccount.live_status === 'lobby'
-                ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
-            }`}
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                activeAccount.live_status === 'farming'
-                  ? 'bg-emerald-400 animate-pulse'
-                  : activeAccount.live_status === 'lobby'
-                  ? 'bg-amber-400'
-                  : 'bg-rose-500'
-              }`}
-            />
-            {activeAccount.live_status === 'farming'
-              ? 'ออนไลน์'
-              : activeAccount.live_status === 'lobby'
-              ? 'Lobby'
-              : 'ไม่เชื่อมต่อ'}
-          </span>
-        )}
+        {vis.status && <StatusPill status={activeAccount.live_status} size="md" />}
       </div>
 
       {/* Real Three.js 3D Avatar Stage & Layered Podium */}
@@ -154,7 +170,7 @@ export default function ProfileSidebar({
         shareToken={shareToken}
       />
 
-      {/* Bot Switcher + Level Badge */}
+      {/* Bot Switcher Steppers + Level Badge */}
       <div className="flex items-center justify-center gap-3 my-3">
         <button
           type="button"
@@ -166,7 +182,7 @@ export default function ProfileSidebar({
           <ChevronLeft className="w-4 h-4" />
         </button>
 
-        <div className="aa-btn aa-btn--level">
+        <div className="aa-btn aa-btn--level tabular-nums">
           {vis.currencies && vis.curSet.has('level') && level > 0
             ? `LV. ${level}`
             : activeAccount.bot_name}
@@ -188,7 +204,7 @@ export default function ProfileSidebar({
         <div className="space-y-1.5 mb-5">
           <div className="flex justify-between text-[11px]">
             <span className="text-zinc-400">XP Progress</span>
-            <span className="font-semibold text-red-300">
+            <span className="font-semibold text-[var(--ember-soft)] tabular-nums">
               {level > 0
                 ? `${xpPct}%`
                 : vis.status
@@ -196,7 +212,7 @@ export default function ProfileSidebar({
                 : 'Ready'}
             </span>
           </div>
-          <div className="h-2 rounded-full border overflow-hidden bg-[#0c0608] border-red-500/25">
+          <div className="h-2 rounded-full border overflow-hidden bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)]">
             <div
               className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${
                 theme === 'mono'
@@ -216,7 +232,7 @@ export default function ProfileSidebar({
               <span>Level Progress</span>
             )}
             {maxXp > 0 && (
-              <span className="shrink-0">
+              <span className="shrink-0 tabular-nums">
                 {xp.toLocaleString()} / {maxXp.toLocaleString()} XP
               </span>
             )}
@@ -227,7 +243,7 @@ export default function ProfileSidebar({
       {/* Currency & Stats Grid */}
       <div className="grid grid-cols-2 gap-2.5 mb-3">
         {vis.currencies && vis.curSet.has('gems') && (
-          <div className="rounded-xl border border-red-500/25 bg-[#12070a]/90 p-3 flex items-center gap-2.5">
+          <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
             <img
               src="/icons/gems.webp"
               alt="Gems"
@@ -237,7 +253,7 @@ export default function ProfileSidebar({
             />
             <div className="min-w-0">
               <div className="text-[11px] text-zinc-400">เพชร (Gems)</div>
-              <div className="text-sm font-bold text-white truncate">
+              <div className="text-sm font-bold text-white truncate tabular-nums">
                 {formatCompact(Number(activeCurrencies['Gems'] || 0))}
               </div>
             </div>
@@ -245,7 +261,7 @@ export default function ProfileSidebar({
         )}
 
         {vis.currencies && vis.curSet.has('pearls') && (
-          <div className="rounded-xl border border-red-500/25 bg-[#12070a]/90 p-3 flex items-center gap-2.5">
+          <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
             <img
               src="/icons/pearls.png"
               alt="Summer Pearls"
@@ -254,8 +270,8 @@ export default function ProfileSidebar({
               className="w-8 h-8 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-zinc-400">SummerPearls</div>
-              <div className="text-sm font-bold text-pink-200 truncate">
+              <div className="text-[11px] text-zinc-400">Summer Pearls</div>
+              <div className="text-sm font-bold text-pink-200 truncate tabular-nums">
                 {formatCompact(Number(activeCurrencies['Summer Pearls'] || 0))}
               </div>
             </div>
@@ -263,7 +279,7 @@ export default function ProfileSidebar({
         )}
 
         {vis.currencies && vis.curSet.has('gold') && (
-          <div className="rounded-xl border border-red-500/25 bg-[#12070a]/90 p-3 flex items-center gap-2.5">
+          <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
             <img
               src="/icons/gold.png"
               alt="Gold"
@@ -273,7 +289,7 @@ export default function ProfileSidebar({
             />
             <div className="min-w-0">
               <div className="text-[11px] text-zinc-400">ทอง (Gold)</div>
-              <div className="text-sm font-bold text-amber-200 truncate">
+              <div className="text-sm font-bold text-amber-200 truncate tabular-nums">
                 {Number(activeCurrencies['Gold'] || 0).toLocaleString()}
               </div>
             </div>
@@ -281,7 +297,7 @@ export default function ProfileSidebar({
         )}
 
         {vis.currencies && vis.curSet.has('dawn') && (
-          <div className="rounded-xl border border-amber-500/35 bg-[#160a0d]/90 p-3 flex items-center gap-2.5">
+          <div className="rounded-xl border border-amber-500/35 bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
             <img
               src="/icons/dawn_coin.webp"
               alt="Dawn Coins"
@@ -290,8 +306,8 @@ export default function ProfileSidebar({
               className="w-8 h-8 rounded-full object-cover shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-amber-300/80">Dawn Coins</div>
-              <div className="text-sm font-bold text-amber-300 truncate">
+              <div className="text-[11px] text-amber-300/85">Dawn Coins</div>
+              <div className="text-sm font-bold text-amber-300 truncate tabular-nums">
                 {Number(activeCurrencies['Dawn Coins'] || 0).toLocaleString()}
               </div>
             </div>
@@ -305,7 +321,7 @@ export default function ProfileSidebar({
                 ? `ใช้ Reroll ไปแล้วทั้งหมด ${activeTotalRerolls.toLocaleString()} ครั้ง`
                 : undefined
             }
-            className="rounded-xl border border-purple-500/35 bg-[#13091a]/90 p-3 flex items-center gap-2.5"
+            className="rounded-xl border border-purple-500/35 bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5"
           >
             <img
               src="/item-icons/Reroll_Token.png"
@@ -315,8 +331,8 @@ export default function ProfileSidebar({
               className="w-8 h-8 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-purple-300/80">Trait Reroll</div>
-              <div className="text-sm font-bold text-purple-200 truncate">
+              <div className="text-[11px] text-purple-300/85">Trait Reroll</div>
+              <div className="text-sm font-bold text-purple-200 truncate tabular-nums">
                 {activeTraitRerolls.toLocaleString()}
               </div>
             </div>
@@ -326,7 +342,7 @@ export default function ProfileSidebar({
         {vis.currencies && vis.curSet.has('remnant') && (
           <div
             title={`Limited: ${activeStarRemLimited.toLocaleString()} • ปกติ: ${activeStarRemRegular.toLocaleString()}`}
-            className="rounded-xl border border-cyan-500/35 bg-[#09131a]/90 p-3 flex items-center gap-2.5"
+            className="rounded-xl border border-cyan-500/35 bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5"
           >
             <img
               src="/icons/star_remnant.webp"
@@ -336,8 +352,8 @@ export default function ProfileSidebar({
               className="w-8 h-8 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-cyan-300/80">Star Remnant</div>
-              <div className="text-sm font-bold text-cyan-200 truncate">
+              <div className="text-[11px] text-cyan-300/85">Star Remnant</div>
+              <div className="text-sm font-bold text-cyan-200 truncate tabular-nums">
                 {activeStarRemnants.toLocaleString()}
               </div>
             </div>
@@ -351,8 +367,8 @@ export default function ProfileSidebar({
             onClick={() => activeBattlePass && onOpenBattlePass()}
             className={`col-span-2 rounded-xl border p-3 text-left transition ${
               activeBattlePass
-                ? 'border-amber-400/35 bg-gradient-to-r from-[#1b1106]/95 to-[#12070a]/95 hover:border-amber-300/60 cursor-pointer'
-                : 'border-white/10 bg-[#12070a]/60 cursor-default'
+                ? 'border-amber-400/35 bg-[var(--color-surface-2)]/90 hover:border-amber-300/60 cursor-pointer'
+                : 'border-white/10 bg-[var(--color-surface-2)]/50 cursor-default'
             }`}
           >
             <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -368,17 +384,17 @@ export default function ProfileSidebar({
                     : 'Battle Pass'}
                 </span>
                 {activeBattlePass?.has_premium && (
-                  <span className="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-400/40 text-amber-200 shrink-0">
+                  <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-400/40 text-amber-200 shrink-0">
                     PREMIUM
                   </span>
                 )}
               </div>
               {activeBattlePass ? (
-                <span className="text-xs font-extrabold text-amber-300 shrink-0">
+                <span className="text-xs font-extrabold text-amber-300 shrink-0 tabular-nums">
                   {activeBattlePass.level || 0}/{activeBattlePass.max_level || 60}
                 </span>
               ) : (
-                <span className="text-[10px] text-zinc-500">รอซิงค์จากสคริปต์</span>
+                <span className="text-[10px] text-zinc-400">รอซิงค์จากสคริปต์</span>
               )}
             </div>
             {activeBattlePass && (
@@ -398,7 +414,7 @@ export default function ProfileSidebar({
                     }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                <div className="flex items-center justify-between text-[10px] text-zinc-400 tabular-nums">
                   <span>{(activeBattlePass.xp || 0).toLocaleString()} XP</span>
                   <span className="text-amber-300/90">
                     รับแล้ว {activeBattlePass.normal_claimed || 0}/
@@ -415,42 +431,42 @@ export default function ProfileSidebar({
           <div
             className={`col-span-2 rounded-xl border p-3 ${
               activeTower
-                ? 'border-purple-400/35 bg-gradient-to-br from-purple-950/35 via-[#12070a]/90 to-[#12070a]/90'
-                : 'border-red-500/20 bg-[#12070a]/70'
+                ? 'border-purple-400/35 bg-[var(--color-surface-2)]/90'
+                : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/60'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Layers
                   className={`w-4 h-4 shrink-0 ${
-                    activeTower ? 'text-purple-300' : 'text-zinc-500'
+                    activeTower ? 'text-purple-300' : 'text-zinc-400'
                   }`}
                 />
                 <span className="text-[11px] font-semibold text-zinc-200 truncate">
                   Infinity Mansion
                 </span>
                 {activeTower?.season && (
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-[9px] font-bold text-emerald-300 shrink-0">
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-bold text-emerald-300 shrink-0">
                     {activeTower.season}
                   </span>
                 )}
               </div>
               {activeTower?.active_room ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/45 text-[10px] font-bold text-purple-200 animate-pulse shrink-0">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/45 text-[10px] font-bold text-purple-200 animate-pulse shrink-0 tabular-nums">
                   ⚔️ กำลังไต่ Room {activeTower.active_room}
                 </span>
               ) : activeTower?.infinite_room ? (
-                <span className="text-xs font-extrabold text-purple-200 shrink-0">
+                <span className="text-xs font-extrabold text-purple-200 shrink-0 tabular-nums">
                   Room {activeTower.infinite_room}
                 </span>
               ) : (
-                <span className="text-[11px] text-zinc-500">รอซิงค์ข้อมูลหอคอย</span>
+                <span className="text-[11px] text-zinc-400">รอซิงค์ข้อมูลหอคอย</span>
               )}
             </div>
 
             {activeTower && (
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex items-center gap-1.5 text-zinc-300">
+                <div className="flex items-center gap-1.5 text-zinc-300 tabular-nums">
                   {activeTower.infinite_room ? (
                     <span className="font-bold text-purple-200">
                       Furthest Room {activeTower.infinite_room}
@@ -476,42 +492,42 @@ export default function ProfileSidebar({
           <div
             className={`col-span-2 rounded-xl border p-3 ${
               hasEventTower
-                ? 'border-teal-400/35 bg-gradient-to-br from-teal-950/35 via-[#071214]/90 to-[#12070a]/90'
-                : 'border-red-500/20 bg-[#12070a]/70'
+                ? 'border-teal-400/35 bg-[var(--color-surface-2)]/90'
+                : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/60'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Flame
                   className={`w-4 h-4 shrink-0 ${
-                    hasEventTower ? 'text-teal-300' : 'text-zinc-500'
+                    hasEventTower ? 'text-teal-300' : 'text-zinc-400'
                   }`}
                 />
                 <span className="text-[11px] font-semibold text-zinc-200 truncate">
                   {activeTower?.event_name || 'Event Tower'}
                 </span>
                 {activeTower?.event_world && (
-                  <span className="px-1.5 py-0.5 rounded bg-teal-500/15 border border-teal-400/30 text-[9px] font-bold text-teal-200 shrink-0">
+                  <span className="px-1.5 py-0.5 rounded bg-teal-500/15 border border-teal-400/30 text-[10px] font-bold text-teal-200 shrink-0">
                     {activeTower.event_world}
                   </span>
                 )}
               </div>
               {activeTower?.active_event_floor ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-500/25 border border-teal-400/45 text-[10px] font-bold text-teal-200 animate-pulse shrink-0">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-500/25 border border-teal-400/45 text-[10px] font-bold text-teal-200 animate-pulse shrink-0 tabular-nums">
                   ⚔️ กำลังไต่ Floor {activeTower.active_event_floor}
                 </span>
               ) : hasEventTower ? (
-                <span className="text-xs font-extrabold text-teal-200 shrink-0">
+                <span className="text-xs font-extrabold text-teal-200 shrink-0 tabular-nums">
                   Floor {evCleared + 1}
                 </span>
               ) : (
-                <span className="text-[11px] text-zinc-500">รอซิงค์ Event Tower</span>
+                <span className="text-[11px] text-zinc-400">รอซิงค์ Event Tower</span>
               )}
             </div>
 
             {hasEventTower && (
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex flex-wrap items-center gap-1.5 text-zinc-300">
+                <div className="flex flex-wrap items-center gap-1.5 text-zinc-300 tabular-nums">
                   <span className="font-bold text-teal-200">Cleared {evCleared} ชั้น</span>
                   {activeTower?.event_rank_pct && (
                     <span className="text-zinc-400">
@@ -531,21 +547,23 @@ export default function ProfileSidebar({
         )}
 
         {vis.history && (
-          <div className="col-span-2 rounded-xl border border-red-500/25 bg-[#12070a]/90 p-3 flex items-center justify-between gap-3">
+          <div className="col-span-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/85 p-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-300 shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)] flex items-center justify-center text-[var(--ember-soft)] shrink-0">
                 <Clock className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-[11px] text-zinc-400">เวลาแมตช์ที่บันทึก</div>
-                <div className="text-sm font-bold text-white">
+                <div className="text-[11px] text-zinc-400">
+                  เวลาแมตช์ ({analyticsScopeLabel})
+                </div>
+                <div className="text-sm font-bold text-white tabular-nums">
                   {formatDuration(analytics.totalSec)}
                 </div>
               </div>
             </div>
             <div className="text-right">
               <div className="text-[11px] text-zinc-400">Winrate</div>
-              <div className="text-sm font-bold text-emerald-400">
+              <div className="text-sm font-bold text-emerald-400 tabular-nums">
                 {analytics.winrate}% ({analytics.totalRuns} รอบ)
               </div>
             </div>
@@ -554,9 +572,9 @@ export default function ProfileSidebar({
       </div>
 
       {/* Card Footer */}
-      <div className="pt-3 border-t border-red-500/20 flex items-center justify-between text-xs text-zinc-400">
+      <div className="pt-3 border-t border-[var(--color-border-subtle)] flex items-center justify-between text-xs text-zinc-400 tabular-nums">
         <span>อัปเดต: {timeAgo(activeAccount.last_heartbeat)}</span>
-        <span className="text-red-300 font-medium">
+        <span className="text-[var(--ember-soft)] font-medium">
           บอท {selectedIdx + 1} / {accountsLength}
         </span>
       </div>

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
 import { Shield, X } from 'lucide-react';
+import { ModalShell } from '@/components/ui/ModalShell';
 import {
   getTraitIcon,
   getUnitCardTheme,
@@ -29,14 +29,6 @@ export default function UnitModal({
   getUnitPortrait,
   onClose,
 }: UnitModalProps) {
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
   const portraitUrl = getUnitPortrait(unit.name);
   const cardTheme = getUnitCardTheme(
     unit.name,
@@ -63,108 +55,122 @@ export default function UnitModal({
     0
   );
 
+  const displayRows =
+    crossBotRows.length > 0
+      ? crossBotRows
+      : unit.variants.map((u) => ({
+          botName: activeAccount?.bot_name || 'Bot 1',
+          unit: u,
+        }));
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`รายละเอียดยูนิต ${unit.name}`}
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-2xl rounded-2xl border border-red-500/35 bg-[#11080b]/95 shadow-2xl overflow-hidden animate-fade-slide"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className={`w-16 h-16 rounded-xl shrink-0 ${cardTheme.frame}`}>
-              <div
-                className="w-full h-full rounded-[9px] overflow-hidden flex items-end justify-center"
-                style={{ background: cardTheme.innerBg }}
-              >
-                {portraitUrl ? (
-                  <img
-                    src={portraitUrl}
-                    alt={unit.name}
-                    width={64}
-                    height={64}
-                    className="w-full h-full object-contain object-bottom pt-1"
-                  />
-                ) : (
-                  <Shield className="w-7 h-7 mb-3 text-purple-300/80" />
-                )}
-              </div>
-            </div>
-            <div className="min-w-0">
-              <div className="text-base font-bold text-white truncate">{unit.name}</div>
-              <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/10 text-zinc-200">
-                  {unit.rarity}
-                </span>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">
-                  รวมทั้งหมด {allBotsTotal || unit.totalAmount} ตัว
-                </span>
-                {(allBotsShiny || unit.shinyAmount) > 0 && (
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-200">
-                    ✦ Shiny {allBotsShiny || unit.shinyAmount}
-                  </span>
-                )}
-              </div>
+    <ModalShell open={true} onClose={onClose} titleId="unit-modal-title">
+      <div className="p-4 sm:p-5 border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className={`w-16 h-16 rounded-xl shrink-0 ${cardTheme.frame}`}>
+            <div
+              className="w-full h-full rounded-[9px] overflow-hidden flex items-end justify-center"
+              style={{ background: cardTheme.innerBg }}
+            >
+              {portraitUrl ? (
+                <img
+                  src={portraitUrl}
+                  alt={unit.name}
+                  width={64}
+                  height={64}
+                  className="w-full h-full object-contain object-bottom pt-1"
+                />
+              ) : (
+                <Shield className="w-7 h-7 mb-3 text-purple-300/80" />
+              )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white cursor-pointer"
-            aria-label="ปิดหน้าต่าง"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="min-w-0">
+            <h3 id="unit-modal-title" className="text-base font-bold text-white truncate">
+              {unit.name}
+            </h3>
+            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/10 text-zinc-200">
+                {unit.rarity}
+              </span>
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 tabular-nums">
+                รวมทั้งหมด {allBotsTotal || unit.totalAmount} ตัว
+              </span>
+              {(allBotsShiny || unit.shinyAmount) > 0 && (
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-200 tabular-nums">
+                  ✦ Shiny {allBotsShiny || unit.shinyAmount}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-2.5 min-w-10 min-h-10 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white cursor-pointer shrink-0"
+          aria-label="ปิดหน้าต่าง"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-        <div className="p-4 sm:p-5 max-h-[60vh] overflow-y-auto kage-scroll">
-          <table className="w-full text-xs text-left">
+      <div className="p-4 sm:p-5 max-h-[60vh] overflow-y-auto kage-scroll">
+        <div className="overflow-x-auto kage-scroll">
+          <table className="w-full min-w-[480px] text-xs text-left">
             <thead>
-              <tr className="text-[11px] uppercase tracking-wider text-zinc-400 border-b border-white/10">
-                <th className="pb-2 font-semibold">บอท</th>
-                <th className="pb-2 font-semibold">ระดับ / Lv</th>
-                <th className="pb-2 font-semibold">Shiny</th>
-                <th className="pb-2 font-semibold">Trait</th>
-                <th className="pb-2 font-semibold">สถานะ</th>
+              <tr className="text-[11px] uppercase tracking-wider text-zinc-400 border-b border-[var(--color-border-subtle)]">
+                <th className="pb-2 pr-3 font-semibold">บอท</th>
+                <th className="pb-2 pr-3 font-semibold">ระดับ / Lv</th>
+                <th className="pb-2 pr-3 font-semibold">Shiny</th>
+                <th className="pb-2 pr-3 font-semibold">Trait</th>
+                <th className="pb-2 pr-3 font-semibold">สถานะ</th>
                 <th className="pb-2 font-semibold text-right">จำนวน</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {(crossBotRows.length > 0
-                ? crossBotRows
-                : unit.variants.map((u) => ({
-                    botName: activeAccount?.bot_name || 'Bot 1',
-                    unit: u,
-                  }))
-              ).map(({ botName, unit: v }, i) => {
+              {displayRows.map(({ botName, unit: v }, i) => {
                 const tImg = getTraitIcon(v.trait);
                 const tName =
                   v.trait_name || (v.trait ? TRAIT_DISPLAY_NAME[v.trait] || v.trait : null);
+                const isActiveBot = Boolean(
+                  activeAccount?.bot_name && botName === activeAccount.bot_name
+                );
                 return (
-                  <tr key={i} className="hover:bg-white/5">
-                    <td className="py-2.5 font-semibold text-white">{botName}</td>
-                    <td className="py-2.5 text-zinc-200">
+                  <tr
+                    key={`${botName}-${v.id || i}`}
+                    className={
+                      isActiveBot
+                        ? 'bg-[var(--color-surface-2)]/70 hover:bg-[var(--color-surface-2)]'
+                        : 'hover:bg-white/5'
+                    }
+                  >
+                    <td className="py-2.5 pr-3 font-semibold text-white whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{botName}</span>
+                        {isActiveBot && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/35 text-emerald-300">
+                            บอทนี้
+                          </span>
+                        )}
+                      </span>
+                    </td>
+                    <td className="py-2.5 pr-3 text-zinc-200 tabular-nums whitespace-nowrap">
                       {v.level
                         ? `Lv.${v.level}`
                         : v.max_xp
                         ? `${v.max_xp.toLocaleString()} XP`
                         : 'Lv.1'}
                     </td>
-                    <td className="py-2.5">
+                    <td className="py-2.5 pr-3 whitespace-nowrap">
                       {v.shiny ? (
                         <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-bold text-[10px]">
                           ✦ SHINY
                         </span>
                       ) : (
-                        <span className="text-zinc-500">ปกติ</span>
+                        <span className="text-zinc-400">ปกติ</span>
                       )}
                     </td>
-                    <td className="py-2.5">
+                    <td className="py-2.5 pr-3 whitespace-nowrap">
                       {tName ? (
                         <span className="inline-flex items-center gap-1.5 text-zinc-100 font-medium">
                           {tImg && (
@@ -180,19 +186,21 @@ export default function UnitModal({
                           {v.trait_tier ? ` ${v.trait_tier}` : ''}
                         </span>
                       ) : (
-                        <span className="text-zinc-500">-</span>
+                        <span className="text-zinc-400">-</span>
                       )}
                     </td>
-                    <td className="py-2.5">
+                    <td className="py-2.5 pr-3 whitespace-nowrap">
                       {v.equipped ? (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">
                           ใส่ทีม
                         </span>
                       ) : (
-                        <span className="text-zinc-500">ในคลัง</span>
+                        <span className="text-zinc-400">ในคลัง</span>
                       )}
                     </td>
-                    <td className="py-2.5 text-right font-bold text-white">x{v.amount}</td>
+                    <td className="py-2.5 text-right font-bold text-white tabular-nums whitespace-nowrap">
+                      x{v.amount}
+                    </td>
                   </tr>
                 );
               })}
@@ -200,6 +208,6 @@ export default function UnitModal({
           </table>
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }

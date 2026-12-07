@@ -3,12 +3,15 @@
 import { useEffect, useRef } from 'react';
 import {
   Bell,
+  Clock,
   Contrast,
   KeyRound,
   Layers,
   LogOut,
   RefreshCw,
   Share2,
+  ShieldCheck,
+  WifiOff,
 } from 'lucide-react';
 import NextyLogo from '@/components/NextyLogo';
 import { timeAgo, type DashboardVisibility, type UserInfo, type WebAlert } from '@/lib/aaHelpers';
@@ -33,6 +36,32 @@ interface DashboardHeaderProps {
   showAlerts: boolean;
   setShowAlerts: (updater: boolean | ((prev: boolean) => boolean)) => void;
   onResetUnread: () => void;
+  lastSyncedAt?: number | null;
+  isOffline?: boolean;
+  expiresAt?: number | null;
+  hours?: number;
+}
+
+function formatSyncTime(ts: number): string {
+  return new Date(ts).toLocaleTimeString('th-TH', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+}
+
+function formatExpiryLabel(exp: number): string {
+  const ms = exp < 1_000_000_000_000 ? exp * 1000 : exp;
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('th-TH', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 }
 
 export default function DashboardHeader({
@@ -55,6 +84,10 @@ export default function DashboardHeader({
   showAlerts,
   setShowAlerts,
   onResetUnread,
+  lastSyncedAt = null,
+  isOffline = false,
+  expiresAt = null,
+  hours = 24,
 }: DashboardHeaderProps) {
   const alertsRef = useRef<HTMLDivElement | null>(null);
 
@@ -92,7 +125,7 @@ export default function DashboardHeader({
           aria-current={tab === 'overview' ? 'page' : undefined}
         >
           <Layers className="w-3.5 h-3.5 shrink-0" />
-          <span>ภาพรวม ({accountsCount})</span>
+          <span className="tabular-nums">ภาพรวม ({accountsCount})</span>
         </button>
       )}
       {vis.history && (
@@ -117,17 +150,44 @@ export default function DashboardHeader({
     </nav>
   );
 
+  const syncTimeStr = lastSyncedAt ? formatSyncTime(lastSyncedAt) : null;
+  const expiryStr = expiresAt ? formatExpiryLabel(expiresAt) : null;
+  const hoursLabel = hours === 1 ? '1 ชม.' : hours === 168 ? '7 วัน' : `${hours} ชม.`;
+
   return (
-    <header className="sticky top-0 z-20 shrink-0 border-b border-red-500/25 bg-[#0c0709]/85 backdrop-blur-xl">
-      <div className="max-w-[1520px] mx-auto px-3 sm:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+    <header className="sticky top-0 z-20 shrink-0 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/85 backdrop-blur-xl">
+      <div className="max-w-[1520px] mx-auto px-3 sm:px-8 py-2.5 lg:py-0 lg:h-16 flex flex-col lg:flex-row lg:items-center justify-between gap-2 lg:gap-3">
         {/* Top Row: Logo + Desktop Nav + Action Buttons */}
-        <div className="flex items-center justify-between gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
           <NextyLogo size="sm" />
 
           {/* Desktop Inline Nav */}
           <div className="hidden lg:flex items-center">{navButtons}</div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Live Sync / Offline Indicator (Desktop) */}
+            {!readOnly && (isOffline || syncTimeStr) && (
+              <span
+                className={`hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border tabular-nums ${
+                  isOffline
+                    ? 'bg-rose-500/15 border-rose-500/35 text-rose-200'
+                    : 'bg-[var(--color-surface-2)]/80 border-[var(--color-border-subtle)] text-zinc-300'
+                }`}
+              >
+                {isOffline ? (
+                  <>
+                    <WifiOff className="w-3 h-3 text-rose-400" />
+                    <span>ออฟไลน์</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>อัปเดตล่าสุด {syncTimeStr}</span>
+                  </>
+                )}
+              </span>
+            )}
+
             {!readOnly && accountsCount > 0 && (
               <button
                 type="button"
@@ -139,18 +199,6 @@ export default function DashboardHeader({
                 <Share2 className="w-3.5 h-3.5 text-emerald-300" />
                 <span className="hidden sm:inline text-xs">แชร์ลิงก์</span>
               </button>
-            )}
-
-            {readOnly && (
-              <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-400/35 text-emerald-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {shareLabel || 'Live View'}
-                {vis.focusKeywords.length > 0 && (
-                  <span className="text-[10px] text-amber-200/90 border-l border-emerald-400/30 pl-1.5">
-                    เฉพาะ: {vis.focusKeywords.join(', ')}
-                  </span>
-                )}
-              </span>
             )}
 
             <div className="relative" ref={alertsRef}>
@@ -167,7 +215,7 @@ export default function DashboardHeader({
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center shadow-[0_0_8px_rgba(239,68,68,0.8)]">
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[var(--ember-1)] text-[10px] font-bold text-white flex items-center justify-center shadow-[0_0_8px_var(--logo-glow)] tabular-nums">
                     {unreadCount}
                   </span>
                 )}
@@ -177,15 +225,17 @@ export default function DashboardHeader({
                 <div
                   role="region"
                   aria-label="แจ้งเตือนในเว็บล่าสุด"
-                  className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-red-500/30 bg-[#12070a]/95 backdrop-blur-xl shadow-2xl p-3 z-50 space-y-2"
+                  className="fixed inset-x-3 top-16 sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-80 rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface-1)]/95 backdrop-blur-xl shadow-2xl p-3 z-50 space-y-2"
                 >
                   <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                    <span className="text-xs font-bold text-red-200">แจ้งเตือนในเว็บล่าสุด</span>
+                    <span className="text-xs font-bold text-[var(--ember-soft)]">
+                      แจ้งเตือนในเว็บล่าสุด
+                    </span>
                     {alerts.length > 0 && (
                       <button
                         type="button"
                         onClick={onClearAlerts}
-                        className="text-[11px] text-zinc-400 hover:text-red-300 cursor-pointer"
+                        className="text-[11px] text-zinc-400 hover:text-white cursor-pointer"
                       >
                         ล้างทั้งหมด
                       </button>
@@ -196,19 +246,19 @@ export default function DashboardHeader({
                       ยังไม่มีแจ้งเตือนใหม่ (ระบบเช็กอัตโนมัติทุก 15 วิ)
                     </div>
                   ) : (
-                    <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                    <div className="max-h-72 overflow-y-auto kage-scroll space-y-2 pr-1">
                       {alerts.map((a) => (
                         <div
                           key={a.id}
                           className={`rounded-xl border p-2.5 text-xs ${
                             a.isRare
                               ? 'border-amber-500/45 bg-amber-950/25'
-                              : 'border-red-500/20 bg-black/40'
+                              : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)]/70'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-bold text-white truncate">{a.title}</span>
-                            <span className="text-[10px] text-zinc-400 shrink-0">
+                            <span className="text-[10px] text-zinc-400 shrink-0 tabular-nums">
                               {timeAgo(a.createdAt)}
                             </span>
                           </div>
@@ -250,31 +300,31 @@ export default function DashboardHeader({
               <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             </button>
 
-            <div className="flex items-center gap-2 pl-2 border-l border-red-500/20">
-              {user.avatar && (
-                <img
-                  src={user.avatar}
-                  alt={user.name}
-                  width={28}
-                  height={28}
-                  className="w-7 h-7 rounded-full border border-red-400/50"
-                />
-              )}
-              <span className="text-xs font-medium hidden md:inline text-red-100 max-w-[120px] truncate">
-                {user.name}
-              </span>
-              {!readOnly && (
+            {!readOnly && (
+              <div className="flex items-center gap-2 pl-2 border-l border-[var(--color-border-subtle)]">
+                {user.avatar && (
+                  <img
+                    src={user.avatar}
+                    alt={user.name}
+                    width={28}
+                    height={28}
+                    className="w-7 h-7 rounded-full border border-[var(--color-border-strong)]"
+                  />
+                )}
+                <span className="text-xs font-medium hidden md:inline text-zinc-100 max-w-[120px] truncate">
+                  {user.name}
+                </span>
                 <button
                   type="button"
                   onClick={onSignOut}
                   title="Sign out"
                   aria-label="ออกจากระบบ"
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-red-500/20 transition cursor-pointer"
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -283,6 +333,46 @@ export default function DashboardHeader({
           {navButtons}
         </div>
       </div>
+
+      {/* Always-Visible Customer Live Share Context Strip (Mobile + Desktop) */}
+      {readOnly && (
+        <div className="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)]/90">
+          <div className="max-w-[1520px] mx-auto px-3 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 shrink-0">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{shareLabel || 'Nexty Shop Live'}</span>
+              </span>
+              <span className="text-zinc-400 shrink-0">Read-Only Live • ช่วง {hoursLabel}</span>
+              {vis.focusKeywords.length > 0 && (
+                <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate max-w-full">
+                  โฟกัส: {vis.focusKeywords.join(', ')}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 text-zinc-400 tabular-nums shrink-0">
+              {isOffline ? (
+                <span className="inline-flex items-center gap-1 text-rose-300 font-medium">
+                  <WifiOff className="w-3 h-3" />
+                  ออฟไลน์
+                </span>
+              ) : syncTimeStr ? (
+                <span className="inline-flex items-center gap-1.5 text-zinc-300">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  อัปเดตล่าสุด {syncTimeStr}
+                </span>
+              ) : null}
+              {expiryStr && (
+                <span className="inline-flex items-center gap-1 text-zinc-400">
+                  <Clock className="w-3 h-3" />
+                  หมดอายุ {expiryStr}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

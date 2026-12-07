@@ -163,7 +163,7 @@ export default function AvatarStage3D({
       renderer.setSize(width, height);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.32;
+      renderer.toneMappingExposure = 1.05;
 
       onContextLost = (e: Event) => {
         e.preventDefault();
@@ -182,28 +182,24 @@ export default function AvatarStage3D({
       renderer.domElement.style.display = 'block';
       renderer.domElement.style.cursor = 'grab';
 
-      // Bright Studio Lighting (clear face/outfit visibility + Kage crimson rim)
-      const hemi = new THREE.HemisphereLight(0xffffff, 0x4b1d24, 2.35);
+      // Balanced 3-Point Studio Lighting (preserves facial/outfit detail + crisp rim separation)
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x3b151c, 0.9);
       scene.add(hemi);
 
-      const frontFill = new THREE.DirectionalLight(0xffffff, 2.3);
-      frontFill.position.set(0, 3.6, 9.5);
-      scene.add(frontFill);
-
-      const keyLight = new THREE.DirectionalLight(0xfff7f7, 2.4);
-      keyLight.position.set(4.5, 8, 6.5);
+      const keyLight = new THREE.DirectionalLight(0xfff7f7, 1.6);
+      keyLight.position.set(4.5, 7.5, 6.8);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xe0e7ff, 1.35);
-      fillLight.position.set(-5, 4.5, 5);
+      const fillLight = new THREE.DirectionalLight(0xe0e7ff, 0.6);
+      fillLight.position.set(-5, 4.2, 5.2);
       scene.add(fillLight);
 
       const monoInit = themeRef.current === 'mono';
-      const rimLight = new THREE.PointLight(monoInit ? 0xe4e4e7 : 0xef4444, 5.0, 16);
+      const rimLight = new THREE.PointLight(monoInit ? 0xe4e4e7 : 0xef4444, 4.5, 16);
       rimLight.position.set(-3.2, 3.8, -4.5);
       scene.add(rimLight);
 
-      const underGlow = new THREE.PointLight(monoInit ? 0xa1a1aa : 0xdc2626, 2.8, 8);
+      const underGlow = new THREE.PointLight(monoInit ? 0xa1a1aa : 0xdc2626, 2.2, 8);
       underGlow.position.set(0, -0.3, 2.2);
       scene.add(underGlow);
 
@@ -490,25 +486,62 @@ export default function AvatarStage3D({
         }`}
       />
 
+      {/* Interactive 360° Hint Badge */}
+      {status === 'ready3d' && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide backdrop-blur-md ${
+            isMono
+              ? 'border-white/20 bg-black/55 text-zinc-200'
+              : 'border-red-500/30 bg-[#12070a]/70 text-red-200/90'
+          }`}
+        >
+          360°
+        </span>
+      )}
+
       {/* Fallback / Loading 2D Avatar */}
       {status !== 'ready3d' && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-end pb-4 pointer-events-none">
+          {status === 'loading' && (
+            <div
+              aria-hidden="true"
+              className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
+                isMono
+                  ? 'border-white/20 bg-black/60 text-zinc-200'
+                  : 'border-red-500/30 bg-[#12070a]/75 text-red-200'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full animate-pulse ${
+                  isMono ? 'bg-white' : 'bg-red-400'
+                }`}
+              />
+              <span>3D...</span>
+            </div>
+          )}
           {fallbackAvatarUrl ? (
             <img
               src={fallbackAvatarUrl}
               alt={alt}
               width={208}
               height={208}
-              className="h-52 w-52 object-contain"
+              className={`h-52 w-52 object-contain transition-opacity duration-300 ${
+                status === 'loading' ? 'opacity-85' : 'opacity-100'
+              }`}
               style={{
-                WebkitMaskImage:
-                  'radial-gradient(ellipse 43% 46% at 50% 48%, #000 50%, transparent 92%)',
-                maskImage:
-                  'radial-gradient(ellipse 43% 46% at 50% 48%, #000 50%, transparent 92%)',
+                WebkitMaskImage: 'linear-gradient(to top, transparent 0%, #000 18%)',
+                maskImage: 'linear-gradient(to top, transparent 0%, #000 18%)',
               }}
             />
           ) : (
-            <div className="w-28 h-28 mb-8 rounded-full border border-red-500/40 bg-red-950/50 flex items-center justify-center text-red-300">
+            <div
+              className={`w-28 h-28 mb-8 rounded-full border flex items-center justify-center transition-colors ${
+                isMono
+                  ? 'border-white/25 bg-zinc-900/70 text-zinc-200'
+                  : 'border-red-500/40 bg-red-950/50 text-red-300'
+              }`}
+            >
               <Bot className="w-12 h-12" />
             </div>
           )}

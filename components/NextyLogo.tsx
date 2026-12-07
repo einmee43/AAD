@@ -5,9 +5,10 @@ export default function NextyLogo({ size = 'sm' }: { size?: 'sm' | 'lg' }) {
   return (
     <div className="flex items-center gap-3 select-none">
       <div
-        className={`rounded-xl border border-red-500/35 bg-[#150a0d] flex items-center justify-center shadow-[0_0_18px_rgba(255,74,99,0.28)] ${
+        className={`rounded-xl border border-[var(--color-border-strong)] bg-[var(--panel)] flex items-center justify-center transition-colors duration-300 ${
           size === 'lg' ? 'p-2' : 'p-1.5'
         }`}
+        style={{ boxShadow: '0 0 18px var(--logo-glow)' }}
       >
         <svg
           width={iconSize}
@@ -19,31 +20,31 @@ export default function NextyLogo({ size = 'sm' }: { size?: 'sm' | 'lg' }) {
           <path
             d="M14 50V14L50 50V14"
             fill="none"
-            stroke="#ff4a63"
+            stroke="var(--ember-1)"
             strokeWidth="6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <g fill="#150a0d" stroke="#ff4a63" strokeWidth="4">
+          <g fill="var(--panel)" stroke="var(--ember-1)" strokeWidth="4">
             <circle cx="14" cy="50" r="6" />
             <circle cx="14" cy="14" r="6" />
             <circle cx="50" cy="50" r="6" />
             <circle cx="50" cy="14" r="6" />
           </g>
-          <circle cx="32" cy="32" r="10.5" fill="#ff9a1f" fillOpacity="0.28" />
-          <circle cx="32" cy="32" r="7" fill="#ff9a1f" />
+          <circle cx="32" cy="32" r="10.5" fill="var(--logo-core)" fillOpacity="0.28" />
+          <circle cx="32" cy="32" r="7" fill="var(--logo-core)" />
         </svg>
       </div>
 
       <div>
         <div
           className={`font-bold tracking-tight leading-none ${textSize}`}
-          style={{ fontFamily: 'var(--font-outfit), var(--font-geist-sans), sans-serif' }}
+          style={{ fontFamily: 'var(--font-display)' }}
         >
-          <span className="text-[#f6eef0]">Nexty</span>
-          <span className="font-normal text-[#ff8596] ml-1.5">Hub</span>
+          <span className="text-[var(--text)]">Nexty</span>
+          <span className="font-normal text-[var(--ember-soft)] ml-1.5">Hub</span>
         </div>
-        <p className="text-[11px] text-red-300/65 mt-0.5 hidden sm:block">
+        <p className="text-[11px] text-[var(--color-muted)] mt-0.5 hidden sm:block leading-[1.35]">
           Anime Adventures Command Center
         </p>
       </div>
