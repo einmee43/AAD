@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
-import AntiInspectGuard from "@/components/AntiInspectGuard";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,8 +19,29 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Nexty Hub - Logs",
-  description: "Anime Adventures Farm & Loot Command Center",
+  metadataBase: new URL("https://aad-hazel.vercel.app"),
+  title: {
+    default: "Nexty Hub - Logs",
+    template: "%s | Nexty Hub",
+  },
+  description: "Anime Adventures Farm & Loot Command Center — Real-time multi-bot telemetry, unit inventory, and drop analytics.",
+  openGraph: {
+    title: "Nexty Hub - Anime Adventures Command Center",
+    description: "Real-time multi-bot farm status, loot drops, unit collection, and tower tracker.",
+    type: "website",
+    locale: "th_TH",
+    siteName: "Nexty Hub",
+  },
+  twitter: {
+    card: "summary",
+    title: "Nexty Hub - Logs",
+    description: "Anime Adventures Farm & Loot Command Center",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#070506",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -31,7 +51,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <AntiInspectGuard />
         {children}
       </body>
     </html>

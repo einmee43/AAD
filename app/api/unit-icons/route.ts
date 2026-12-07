@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import unitPortraits from '@/lib/unitPortraits.json';
+import { checkRateLimit, getClientIp, rateLimitHeaders } from '@/lib/rateLimit';
 
 const localPortraitMap = unitPortraits as Record<string, string>;
+
+const ALLOWED_IMAGE_MIMES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 type WikiPage = {
   title?: string;
@@ -9,26 +18,71 @@ type WikiPage = {
   images?: Array<{ title?: string }>;
 };
 
+function parseAllowedWikiaImageUrl(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:') return null;
+    if (url.hostname.toLowerCase() !== 'static.wikia.nocookie.net') return null;
+    if (url.port !== '') return null;
+    if (url.username || url.password) return null;
+    if (!url.pathname.startsWith('/animeadventures/')) return null;
+    if (url.pathname.includes('..') || decodeURIComponent(url.pathname).includes('..')) {
+      return null;
+    }
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(req: NextRequest) {
+  const ip = getClientIp(req);
+  const rl = await checkRateLimit(`unit-icons:${ip}`, { limit: 120, windowMs: 60_000 });
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
+  }
+
   const imgParam = req.nextUrl.searchParams.get('img');
   if (imgParam) {
-    if (!imgParam.startsWith('https://static.wikia.nocookie.net/animeadventures/')) {
+    const safeUrl = parseAllowedWikiaImageUrl(imgParam);
+    if (!safeUrl) {
       return NextResponse.json({ error: 'Invalid image host' }, { status: 400 });
     }
     try {
-      const upstream = await fetch(imgParam, {
+      const upstream = await fetch(safeUrl, {
         headers: { Referer: 'https://animeadventures.fandom.com/' },
+        signal: AbortSignal.timeout(5000),
         next: { revalidate: 86400 },
       });
       if (!upstream.ok) {
-        return new NextResponse('Image fetch failed', { status: upstream.status });
+        return new NextResponse('Image fetch failed', { status: 502 });
       }
-      const contentType = upstream.headers.get('content-type') || 'image/png';
+
+      const rawCt = (upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!ALLOWED_IMAGE_MIMES.has(rawCt)) {
+        return NextResponse.json({ error: 'Unsupported image content type' }, { status: 415 });
+      }
+
+      const cl = Number(upstream.headers.get('content-length') || 0);
+      if (Number.isFinite(cl) && cl > MAX_IMAGE_BYTES) {
+        return NextResponse.json({ error: 'Image too large' }, { status: 413 });
+      }
+
       const buf = await upstream.arrayBuffer();
+      if (buf.byteLength > MAX_IMAGE_BYTES) {
+        return NextResponse.json({ error: 'Image too large' }, { status: 413 });
+      }
+
       return new NextResponse(buf, {
         headers: {
-          'Content-Type': contentType,
+          'Content-Type': rawCt,
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': 'sandbox',
           'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+          ...rateLimitHeaders(rl),
         },
       });
     } catch {
@@ -65,6 +119,7 @@ export async function GET(req: NextRequest) {
       {
         headers: {
           'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+          ...rateLimitHeaders(rl),
         },
       }
     );
@@ -76,9 +131,12 @@ export async function GET(req: NextRequest) {
       encodeURIComponent(missingNames.join('|')) +
       '&prop=pageimages|images&pithumbsize=200&imlimit=50&format=json&redirects=1';
 
-    const res = await fetch(queryUrl, { next: { revalidate: 86400 } });
+    const res = await fetch(queryUrl, {
+      signal: AbortSignal.timeout(5000),
+      next: { revalidate: 86400 },
+    });
     if (!res.ok) {
-      return NextResponse.json({ icons: {} });
+      return NextResponse.json({ icons: result });
     }
 
     const data = (await res.json()) as {
@@ -127,7 +185,10 @@ export async function GET(req: NextRequest) {
         encodeURIComponent(Array.from(fallbackFileToTitles.keys()).join('|')) +
         '&prop=imageinfo&iiprop=url&iiurlwidth=200&format=json';
 
-      const fRes = await fetch(fileQuery, { next: { revalidate: 86400 } });
+      const fRes = await fetch(fileQuery, {
+        signal: AbortSignal.timeout(5000),
+        next: { revalidate: 86400 },
+      });
       if (fRes.ok) {
         const fData = (await fRes.json()) as {
           query?: {
@@ -157,7 +218,7 @@ export async function GET(req: NextRequest) {
         resolved = next;
       }
       const rawUrl = icons[resolved] || icons[reqName];
-      if (rawUrl) {
+      if (rawUrl && parseAllowedWikiaImageUrl(rawUrl)) {
         result[reqName] = `/api/unit-icons?img=${encodeURIComponent(rawUrl)}`;
       }
     }
@@ -167,6 +228,7 @@ export async function GET(req: NextRequest) {
       {
         headers: {
           'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+          ...rateLimitHeaders(rl),
         },
       }
     );

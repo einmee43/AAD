@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AA Drop Tracker (Nexty Hub)
 
-## Getting Started
+Real-time Roblox Anime Adventures farm, drop-log, inventory, and bot status tracker built with **Next.js (App Router)**, **Supabase (PostgreSQL + Auth + RLS)**, **Three.js**, and a **Roblox Lua** telemetry client (`aa_tracker.lua`).
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Discord OAuth Authentication** via Supabase Auth with per-user Row Level Security (RLS).
+- **Live Bot Telemetry & Drop Logging** (`/api/ingest`) with API key authentication, idempotent run deduplication, and optional Discord webhook alerts for rare drops.
+- **Self-Hosted Lua Loader** (`/api/script`) served directly from your deployment.
+- **Customer Share Links** (`/share/[token]`) signed with HMAC-SHA256 (`SHARE_TOKEN_SECRET`), supporting scoped bots/sections/currencies, configurable expiry, and one-click token revocation.
+- **Interactive 3D Roblox Avatar Viewer** (`/api/avatar-3d`, `components/AvatarStage3D.tsx`) powered by Three.js.
+- **Healthcheck Endpoint** (`/api/health`) for uptime monitoring and readiness probes.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tech Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Framework**: Next.js 16 (App Router, Turbopack), React 19, TypeScript 5, Tailwind CSS 4
+- **Database & Auth**: Supabase (`@supabase/ssr`, `@supabase/supabase-js`)
+- **Validation & Security**: Zod, HMAC-SHA256 share tokens, sliding-window rate limiting (in-memory or Upstash Redis), security response headers
+- **Testing & Quality**: Vitest, ESLint 9 (`eslint-config-next`), GitHub Actions CI
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Prerequisites
 
-## Learn More
+- Node.js `>= 22`
+- A Supabase project (PostgreSQL + Discord OAuth provider enabled)
+- Vercel (or any Node.js host) for production deployment
 
-To learn more about Next.js, take a look at the following resources:
+## Quick Start (Local Development)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **Install dependencies**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   npm ci
+   ```
 
-## Deploy on Vercel
+2. **Configure environment variables**
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   Copy `.env.example` to `.env.local` and fill in your credentials:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   | Variable | Required | Description |
+   | --- | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL (`Project Settings -> API`) |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase `anon` public key |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase `service_role` secret key (server-only) |
+   | `SHARE_TOKEN_SECRET` | Yes | Dedicated HMAC secret for share links (min 32 chars; generate with `openssl rand -hex 32`) |
+   | `ROBLOX_OPEN_CLOUD_KEY` | No | Optional Roblox Open Cloud API key for 3D avatar lookups |
+   | `UPSTASH_REDIS_REST_URL` | No | Optional Upstash Redis REST URL for distributed rate limiting |
+   | `UPSTASH_REDIS_REST_TOKEN` | No | Optional Upstash Redis REST token |
+
+3. **Initialize & harden the database**
+
+   In Supabase SQL Editor:
+   - Run `supabase/schema.sql` for a fresh database.
+   - For existing databases upgrading to production hardening, run `supabase/migrations/0002_production_hardening.sql`.
+
+4. **Start the development server**
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000).
+
+## Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start Next.js development server |
+| `npm run build` | Build production bundle |
+| `npm run start` | Start production server |
+| `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run Vitest suite once (`vitest run`) |
+| `npm run test:watch` | Run Vitest in watch mode |
+
+## Deployment
+
+See [SETUP.md](./SETUP.md) for the full step-by-step Thai deployment guide covering Supabase setup, Discord OAuth, Vercel environment variables, and Roblox/MuMu Lua configuration.

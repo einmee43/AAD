@@ -14,13 +14,56 @@ type Avatar3DPayload = {
   mtlText?: string;
 };
 
+const MAX_CACHE_ENTRIES = 5;
 const avatar3DCache = new Map<number, Avatar3DPayload>();
+
+function getCachedAvatar3D(userId: number): Avatar3DPayload | undefined {
+  const existing = avatar3DCache.get(userId);
+  if (!existing) return undefined;
+  // Refresh LRU order
+  avatar3DCache.delete(userId);
+  avatar3DCache.set(userId, existing);
+  return existing;
+}
+
+function setCachedAvatar3D(userId: number, payload: Avatar3DPayload): void {
+  if (avatar3DCache.has(userId)) {
+    avatar3DCache.delete(userId);
+  }
+  avatar3DCache.set(userId, payload);
+  while (avatar3DCache.size > MAX_CACHE_ENTRIES) {
+    const oldestKey = avatar3DCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    avatar3DCache.delete(oldestKey);
+  }
+}
+
+function disposeMaterialAndTextures(mat: THREE.Material | null | undefined): void {
+  if (!mat) return;
+  const record = mat as unknown as Record<string, unknown>;
+  const mapKeys = [
+    'map',
+    'normalMap',
+    'bumpMap',
+    'specularMap',
+    'alphaMap',
+    'emissiveMap',
+  ] as const;
+  for (const key of mapKeys) {
+    const tex = record[key];
+    if (tex && typeof (tex as THREE.Texture).dispose === 'function') {
+      (tex as THREE.Texture).dispose();
+    }
+  }
+  mat.dispose();
+}
 
 interface AvatarStage3DProps {
   robloxUserId?: number | null;
   fallbackAvatarUrl?: string | null;
   alt: string;
   theme?: 'kage' | 'mono';
+  shareToken?: string;
 }
 
 export default function AvatarStage3D({
@@ -28,6 +71,7 @@ export default function AvatarStage3D({
   fallbackAvatarUrl,
   alt,
   theme = 'kage',
+  shareToken,
 }: AvatarStage3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready3d' | 'fallback'>('loading');
@@ -64,22 +108,34 @@ export default function AvatarStage3D({
       return;
     }
 
+    const abortController = new AbortController();
     let cancelled = false;
     let rafId = 0;
     let renderer: THREE.WebGLRenderer | null = null;
     let controls: OrbitControls | null = null;
     let resizeObs: ResizeObserver | null = null;
     let sceneObj: THREE.Scene | null = null;
+    let onContextLost: ((e: Event) => void) | null = null;
+    let reducedMotionQuery: MediaQueryList | null = null;
+    let onReducedMotionChange: ((e: MediaQueryListEvent) => void) | null = null;
 
     setStatus('loading');
 
     async function init() {
-      let payload = avatar3DCache.get(robloxUserId!);
+      let payload = getCachedAvatar3D(robloxUserId!);
       if (!payload) {
-        const res = await fetch(`/api/avatar-3d?userId=${robloxUserId}`);
+        const qs = new URLSearchParams({ userId: String(robloxUserId!) });
+        if (shareToken) qs.set('shareToken', shareToken);
+        const res = await fetch(`/api/avatar-3d?${qs.toString()}`, {
+          signal: abortController.signal,
+        });
+        if (!res.ok) {
+          if (!cancelled) setStatus('fallback');
+          return;
+        }
         payload = (await res.json()) as Avatar3DPayload;
         if (payload.available) {
-          avatar3DCache.set(robloxUserId!, payload);
+          setCachedAvatar3D(robloxUserId!, payload);
         }
       }
 
@@ -108,6 +164,16 @@ export default function AvatarStage3D({
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.32;
+
+      onContextLost = (e: Event) => {
+        e.preventDefault();
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        if (!cancelled) setStatus('fallback');
+      };
+      renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
 
       container.innerHTML = '';
       container.appendChild(renderer.domElement);
@@ -283,7 +349,10 @@ export default function AvatarStage3D({
 
       scene.add(avatar);
 
-      // Interactive 360 OrbitControls
+      // Interactive 360 OrbitControls (respects prefers-reduced-motion)
+      reducedMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
+      const prefersReducedMotion = reducedMotionQuery?.matches ?? false;
+
       controls = new OrbitControls(camera, renderer.domElement);
       controls.target.set(0, 1.85, 0);
       controls.enableZoom = false;
@@ -292,9 +361,16 @@ export default function AvatarStage3D({
       controls.dampingFactor = 0.07;
       controls.minPolarAngle = Math.PI / 3.1;
       controls.maxPolarAngle = Math.PI / 2.02;
-      controls.autoRotate = true;
+      controls.autoRotate = !prefersReducedMotion;
       controls.autoRotateSpeed = 0.85;
       controls.update();
+
+      if (reducedMotionQuery) {
+        onReducedMotionChange = (e: MediaQueryListEvent) => {
+          if (controls) controls.autoRotate = !e.matches;
+        };
+        reducedMotionQuery.addEventListener?.('change', onReducedMotionChange);
+      }
 
       controls.addEventListener('start', () => {
         if (renderer) renderer.domElement.style.cursor = 'grabbing';
@@ -321,7 +397,7 @@ export default function AvatarStage3D({
         if (cancelled) return;
         rafId = requestAnimationFrame(animate);
         if (document.hidden) return;
-        // Cap around ~36fps to keep dashboard super light on GPU
+        // Cap around ~36fps to keep dashboard light on GPU
         if (now - lastTime < 26) return;
         lastTime = now;
         controls?.update();
@@ -336,30 +412,36 @@ export default function AvatarStage3D({
 
     return () => {
       cancelled = true;
+      abortController.abort();
       if (rafId) cancelAnimationFrame(rafId);
+      if (reducedMotionQuery && onReducedMotionChange) {
+        reducedMotionQuery.removeEventListener?.('change', onReducedMotionChange);
+      }
+      if (renderer?.domElement && onContextLost) {
+        renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
+      }
       resizeObs?.disconnect();
       controls?.dispose();
+      podiumColorRefs.current = {};
       if (sceneObj) {
         sceneObj.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
             const m = obj as THREE.Mesh;
             m.geometry?.dispose();
             const mats = Array.isArray(m.material) ? m.material : [m.material];
-            mats.forEach((mat) => {
-              if (!mat) return;
-              const pm = mat as THREE.MeshPhongMaterial;
-              pm.map?.dispose();
-              mat.dispose();
-            });
+            mats.forEach((mat) => disposeMaterialAndTextures(mat));
           }
         });
       }
-      renderer?.dispose();
-      if (renderer?.domElement && renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
+      if (renderer) {
+        renderer.dispose();
+        renderer.forceContextLoss();
+        if (renderer.domElement && renderer.domElement.parentNode === container) {
+          container.removeChild(renderer.domElement);
+        }
       }
     };
-  }, [robloxUserId]);
+  }, [robloxUserId, shareToken]);
 
   const isMono = theme === 'mono';
 
@@ -415,6 +497,8 @@ export default function AvatarStage3D({
             <img
               src={fallbackAvatarUrl}
               alt={alt}
+              width={208}
+              height={208}
               className="h-52 w-52 object-contain"
               style={{
                 WebkitMaskImage:

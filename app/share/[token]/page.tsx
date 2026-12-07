@@ -1,7 +1,28 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { verifyShareToken } from '@/lib/shareToken';
 import { resolveShareVisibility } from '@/lib/shareConfig';
 import DashboardClient from '@/components/DashboardClient';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  const { token } = await params;
+  const payload = verifyShareToken(token);
+  const label = payload?.l?.trim() || 'Nexty Shop Live';
+
+  return {
+    title: payload ? `${label} — Live Farm View` : 'Invalid Share Link',
+    description: 'Real-time Anime Adventures farm status and drop telemetry (Read-Only)',
+    robots: {
+      index: false,
+      follow: false,
+      nocache: true,
+    },
+  };
+}
 
 async function ShareContent({
   params,

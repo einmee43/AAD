@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { getShareTokenSecret } from './env';
 import {
   ALL_SHARE_CURRENCIES,
   ALL_SHARE_SECTIONS,
@@ -11,16 +12,18 @@ export interface SharePayload {
   u: string; // owner user_id
   b?: string[]; // optional scoped bot names
   l?: string; // optional shop/order label
-  h?: number; // default hours window
+  h?: number; // default & max hours window
   s?: ShareSectionKey[]; // visible sections (omitted = all)
   c?: ShareCurrencyKey[]; // visible currency tiles (omitted = all)
   f?: string[]; // optional item/reward focus keyword filter
-  iat: number;
+  iat: number; // issued-at unix timestamp (seconds)
+  exp?: number; // optional expiry unix timestamp (seconds)
+  tv?: number; // token_version for bulk revocation (default 1)
 }
 
-function getSigningSecret(): string {
-  const base = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'fallback-dev-secret';
-  return crypto.createHash('sha256').update(`${base}:nexty-hub-share-v1`).digest('hex');
+function getSigningKey(): string {
+  const secret = getShareTokenSecret();
+  return crypto.createHash('sha256').update(`${secret}:nexty-hub-share-v1`).digest('hex');
 }
 
 export function createShareToken(payload: Omit<SharePayload, 'v' | 'iat'>): string {
@@ -44,6 +47,11 @@ export function createShareToken(payload: Omit<SharePayload, 'v' | 'iat'>): stri
     cleanCurrencies.length > 0 &&
     cleanCurrencies.length < ALL_SHARE_CURRENCIES.length;
 
+  const nowSec = Math.floor(Date.now() / 1000);
+  const tv = typeof payload.tv === 'number' && Number.isInteger(payload.tv) && payload.tv >= 1
+    ? payload.tv
+    : 1;
+
   const full: SharePayload = {
     v: 1,
     u: payload.u,
@@ -53,22 +61,25 @@ export function createShareToken(payload: Omit<SharePayload, 'v' | 'iat'>): stri
     ...(includeSections ? { s: cleanSections } : {}),
     ...(includeCurrencies ? { c: cleanCurrencies } : {}),
     ...(cleanKeywords && cleanKeywords.length > 0 ? { f: cleanKeywords } : {}),
-    iat: Math.floor(Date.now() / 1000),
+    iat: nowSec,
+    ...(typeof payload.exp === 'number' && Number.isFinite(payload.exp) ? { exp: Math.floor(payload.exp) } : {}),
+    tv,
   };
+
   const data = Buffer.from(JSON.stringify(full), 'utf8').toString('base64url');
-  const sig = crypto.createHmac('sha256', getSigningSecret()).update(data).digest('base64url');
+  const sig = crypto.createHmac('sha256', getSigningKey()).update(data).digest('base64url');
   return `${data}.${sig}`;
 }
 
-export function verifyShareToken(token: string): SharePayload | null {
+export function verifyShareToken(token: string, nowSec = Math.floor(Date.now() / 1000)): SharePayload | null {
   try {
     const parts = token.trim().split('.');
     if (parts.length !== 2) return null;
     const [data, sig] = parts;
-    if (!data || !sig) return null;
+    if (!data || !sig || data.length > 8192) return null;
 
     const expectedSig = crypto
-      .createHmac('sha256', getSigningSecret())
+      .createHmac('sha256', getSigningKey())
       .update(data)
       .digest('base64url');
 
@@ -78,7 +89,12 @@ export function verifyShareToken(token: string): SharePayload | null {
 
     const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as SharePayload;
     if (!parsed || parsed.v !== 1 || typeof parsed.u !== 'string' || !parsed.u) return null;
-    return parsed;
+    if (typeof parsed.exp === 'number' && parsed.exp <= nowSec) return null;
+
+    return {
+      ...parsed,
+      tv: typeof parsed.tv === 'number' && Number.isInteger(parsed.tv) && parsed.tv >= 1 ? parsed.tv : 1,
+    };
   } catch {
     return null;
   }

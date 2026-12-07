@@ -1,23 +1,39 @@
 --[[
     ====================================================================
-    AA DROP TRACKER - LUA CLIENT (For Next.js + Supabase Dashboard)
+    AA DROP TRACKER - LUA CLIENT v2.1.0 (Next.js + Supabase Dashboard)
     - Heartbeat every 45s (detects farming / lobby / frozen bots)
-    - Tracks currency deltas + ResultsUI rewards on match completion
-    - Non-blocking (wrapped in task.spawn + pcall)
+    - Tracks currency deltas + ResultsUI rewards + Dungeon Chests
+    - Serialized HTTP queue with retry/backoff & singleton session guard
     ====================================================================
 ]]
 
-local cfg = getgenv().AA_TRACKER_CONFIG or {
-    API_URL  = "https://YOUR_VERCEL_DOMAIN.vercel.app/api/ingest",
-    API_KEY  = "PASTE_YOUR_API_KEY_HERE",
-    BOT_NAME = "Bot 1"
-}
+if not game:IsLoaded() then
+    game.Loaded:Wait()
+end
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+while not Players.LocalPlayer do
+    task.wait(0.2)
+end
 local LocalPlayer = Players.LocalPlayer
+
+local env = (type(getgenv) == "function" and getgenv()) or _G
+local cfg = (type(env.AA_TRACKER_CONFIG) == "table" and env.AA_TRACKER_CONFIG) or {
+    API_URL  = "https://YOUR_VERCEL_DOMAIN.vercel.app/api/ingest",
+    API_KEY  = "PASTE_YOUR_API_KEY_HERE",
+    BOT_NAME = "Bot 1"
+}
+
+local apiUrl = tostring(cfg.API_URL or "")
+local apiKey = tostring(cfg.API_KEY or "")
+if apiUrl == "" or apiUrl:find("YOUR_VERCEL_DOMAIN", 1, true) or apiKey == "" or apiKey:find("PASTE_YOUR_API_KEY_HERE", 1, true) then
+    warn("[AA Tracker] Invalid or placeholder API_URL / API_KEY in AA_TRACKER_CONFIG. Aborting startup.")
+    return
+end
 
 local httpRequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
 if not httpRequest then
@@ -25,25 +41,170 @@ if not httpRequest then
     return
 end
 
-local function postIngest(payload)
-    task.spawn(function()
-        pcall(function()
-            payload.bot_name = cfg.BOT_NAME
-            payload.roblox_username = LocalPlayer and LocalPlayer.Name or "Unknown"
-            payload.roblox_user_id = LocalPlayer and LocalPlayer.UserId or 0
+local CLIENT_VERSION = "2.1.0"
+local mySessionId = tostring(os.time()) .. "-" .. tostring(math.floor(os.clock() * 1000)) .. "-" .. tostring(math.random(100000, 999999))
+env.AA_TRACKER_SESSION_ID = mySessionId
 
-            httpRequest({
-                Url = cfg.API_URL,
-                Method = "POST",
-                Headers = {
-                    ["Content-Type"] = "application/json",
-                    ["x-api-key"] = cfg.API_KEY
-                },
-                Body = HttpService:JSONEncode(payload)
-            })
-        end)
-    end)
+local function isSessionActive()
+    return env.AA_TRACKER_SESSION_ID == mySessionId
 end
+
+local function generateRunId()
+    local ok, guid = pcall(HttpService.GenerateGUID, HttpService, false)
+    if ok and type(guid) == "string" and #guid > 0 then
+        return guid
+    end
+    return string.format("run-%d-%d-%d", LocalPlayer and LocalPlayer.UserId or 0, os.time(), math.random(100000, 999999))
+end
+
+-- Register queue_on_teleport so manual execution survives lobby <-> match teleports
+if cfg.AUTO_REEXEC ~= false then
+    local qot = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
+    if type(qot) == "function" and not env._AA_TRACKER_QOT_REGISTERED then
+        env._AA_TRACKER_QOT_REGISTERED = true
+        pcall(function()
+            local scriptUrl = cfg.SCRIPT_URL
+            if type(scriptUrl) ~= "string" or scriptUrl == "" then
+                local base = apiUrl:gsub("/api/ingest/?$", ""):gsub("/+$", "")
+                scriptUrl = base .. "/api/script"
+            end
+            local reexecCode = string.format(
+                "local e=(type(getgenv)=='function' and getgenv()) or _G; e.AA_TRACKER_CONFIG={API_URL=%q,API_KEY=%q,BOT_NAME=%q,AUTO_REEXEC=true}; loadstring(game:HttpGet(%q..'?v='..tostring(os.time())))()",
+                apiUrl,
+                apiKey,
+                tostring(cfg.BOT_NAME or "Bot 1"),
+                scriptUrl
+            )
+            qot(reexecCode)
+        end)
+    end
+end
+
+-- Bounded serial HTTP queue (max 20 items; prioritizes run_complete, drops oldest heartbeat on overflow)
+local MAX_QUEUE_SIZE = 20
+local ingestQueue = {}
+local hasLoggedConnected = false
+local hasWarnedUnauthorized = false
+
+local function enqueueIngest(payload, onSuccess)
+    if not isSessionActive() or type(payload) ~= "table" then return end
+
+    -- Shallow copy to avoid mutating caller table
+    local bodyTbl = {}
+    for k, v in pairs(payload) do
+        bodyTbl[k] = v
+    end
+    bodyTbl.client_version = CLIENT_VERSION
+    bodyTbl.bot_name = tostring(cfg.BOT_NAME or "Bot 1")
+    bodyTbl.roblox_username = LocalPlayer and LocalPlayer.Name or "Unknown"
+    bodyTbl.roblox_user_id = LocalPlayer and LocalPlayer.UserId or 0
+
+    local isRunComplete = (bodyTbl.event_type == "run_complete")
+    local job = {
+        payload = bodyTbl,
+        isRunComplete = isRunComplete,
+        onSuccess = onSuccess,
+        attempts = 0,
+        maxRetries = isRunComplete and 4 or 0,
+    }
+
+    if #ingestQueue >= MAX_QUEUE_SIZE then
+        local dropIdx = nil
+        for i = 1, #ingestQueue do
+            if not ingestQueue[i].isRunComplete then
+                dropIdx = i
+                break
+            end
+        end
+        if dropIdx then
+            table.remove(ingestQueue, dropIdx)
+        elseif isRunComplete then
+            table.remove(ingestQueue, 1)
+        else
+            return -- Queue is full of run_complete events; drop incoming heartbeat
+        end
+    end
+
+    if isRunComplete then
+        local insertPos = #ingestQueue + 1
+        for i = 1, #ingestQueue do
+            if not ingestQueue[i].isRunComplete then
+                insertPos = i
+                break
+            end
+        end
+        table.insert(ingestQueue, insertPos, job)
+    else
+        table.insert(ingestQueue, job)
+    end
+end
+
+local function postIngest(payload, onSuccess)
+    enqueueIngest(payload, onSuccess)
+end
+
+-- Single background HTTP worker with status inspection & jittered exponential backoff
+task.spawn(function()
+    while isSessionActive() do
+        local job = table.remove(ingestQueue, 1)
+        if not job then
+            task.wait(0.25)
+        else
+            local encOk, encoded = pcall(HttpService.JSONEncode, HttpService, job.payload)
+            if not encOk or type(encoded) ~= "string" then
+                warn("[AA Tracker] Failed to JSON-encode payload: " .. tostring(encoded))
+            else
+                local delivered = false
+                while isSessionActive() and not delivered do
+                    job.attempts = job.attempts + 1
+                    local reqOk, res = pcall(httpRequest, {
+                        Url = apiUrl,
+                        Method = "POST",
+                        Headers = {
+                            ["Content-Type"] = "application/json",
+                            ["x-api-key"] = apiKey
+                        },
+                        Body = encoded
+                    })
+
+                    local statusCode = (reqOk and type(res) == "table" and tonumber(res.StatusCode)) or 0
+                    local isSuccess = reqOk and type(res) == "table" and (
+                        (statusCode >= 200 and statusCode < 300) or (statusCode == 0 and res.Success == true)
+                    )
+
+                    if isSuccess then
+                        delivered = true
+                        if not hasLoggedConnected then
+                            hasLoggedConnected = true
+                            print("[AA Tracker] Connected as " .. tostring(cfg.BOT_NAME or "Bot 1") .. " (v" .. CLIENT_VERSION .. ")")
+                        end
+                        if type(job.onSuccess) == "function" then
+                            pcall(job.onSuccess)
+                        end
+                    elseif statusCode == 401 then
+                        if not hasWarnedUnauthorized then
+                            hasWarnedUnauthorized = true
+                            warn("[AA Tracker] HTTP 401 Unauthorized — check API_KEY in AA_TRACKER_CONFIG.")
+                        end
+                        break
+                    else
+                        local retryable = (not reqOk) or statusCode == 0 or statusCode == 429 or statusCode >= 500
+                        if retryable and job.attempts <= job.maxRetries then
+                            local baseDelay = math.pow(2, job.attempts) -- 2s, 4s, 8s, 16s
+                            local jitter = math.random() * 0.6
+                            task.wait(baseDelay + jitter)
+                        else
+                            if job.isRunComplete then
+                                warn(string.format("[AA Tracker] Dropping run_complete after %d attempt(s) (HTTP %d)", job.attempts, statusCode))
+                            end
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
 
 -- Scan ONLY useful player currencies: Gems, Gold, Summer Pearls, Dawn Coins (+ Level/XP metadata)
 -- Returns (currenciesTable, isReadyBool)
@@ -243,14 +404,19 @@ end
 local lastGcScanAt = 0
 local lastGcComplete = false
 local cachedUnitDefs = nil
+local lastUnitDefsTry = 0
 local cachedItemDefs = nil
+local lastItemDefsTry = 0
 local cachedTraitDefs = nil
+local lastTraitDefsTry = 0
 local cachedKnownUnitNames = nil
 local cachedTraitByImage = nil
+local lastTraitByImageTry = 0
 local cachedGcRefs = nil
 local lastSentItemsSig = ""
 local lastSentUnitsSig = ""
-local lastFullPayloadAt = 0
+local lastFullItemsAt = 0
+local lastFullUnitsAt = 0
 
 local function prettifyItemId(idStr)
     local clean = tostring(idStr or ""):gsub("^portal_item__", ""):gsub("^portal_", ""):gsub("_", " ")
@@ -269,61 +435,88 @@ end
 
 local function getUnitDefs()
     if cachedUnitDefs ~= nil then return cachedUnitDefs end
-    cachedUnitDefs = {}
+    local now = os.time()
+    if (now - lastUnitDefsTry) < 5 then return {} end
+    lastUnitDefsTry = now
+    local loaded = {}
     pcall(function()
         local data = ReplicatedStorage:FindFirstChild("src") and ReplicatedStorage.src:FindFirstChild("Data")
         local uMod = data and data:FindFirstChild("Units")
         if uMod then
             local ok, res = pcall(require, uMod)
-            if ok and type(res) == "table" then
-                cachedUnitDefs = res
+            if ok and type(res) == "table" and next(res) ~= nil then
+                loaded = res
             end
         end
     end)
-    return cachedUnitDefs
+    if next(loaded) ~= nil then
+        cachedUnitDefs = loaded
+        cachedKnownUnitNames = nil
+        return cachedUnitDefs
+    end
+    return {}
 end
 
 local function getKnownUnitNames()
     if cachedKnownUnitNames ~= nil then return cachedKnownUnitNames end
-    cachedKnownUnitNames = {}
-    for _, def in pairs(getUnitDefs()) do
+    local defs = getUnitDefs()
+    if next(defs) == nil then return {} end
+    local names = {}
+    for _, def in pairs(defs) do
         if type(def) == "table" and type(def.name) == "string" then
-            cachedKnownUnitNames[def.name:lower()] = true
+            names[def.name:lower()] = true
         end
     end
-    return cachedKnownUnitNames
+    if next(names) ~= nil then
+        cachedKnownUnitNames = names
+    end
+    return names
 end
 
 local function getItemDefs()
     if cachedItemDefs ~= nil then return cachedItemDefs end
-    cachedItemDefs = {}
+    local now = os.time()
+    if (now - lastItemDefsTry) < 5 then return {} end
+    lastItemDefsTry = now
+    local loaded = {}
     pcall(function()
         local data = ReplicatedStorage:FindFirstChild("src") and ReplicatedStorage.src:FindFirstChild("Data")
         local iMod = data and data:FindFirstChild("Items")
         if iMod then
             local ok, res = pcall(require, iMod)
-            if ok and type(res) == "table" then
-                cachedItemDefs = res
+            if ok and type(res) == "table" and next(res) ~= nil then
+                loaded = res
             end
         end
     end)
-    return cachedItemDefs
+    if next(loaded) ~= nil then
+        cachedItemDefs = loaded
+        return cachedItemDefs
+    end
+    return {}
 end
 
 local function getTraitDefs()
     if cachedTraitDefs ~= nil then return cachedTraitDefs end
-    cachedTraitDefs = {}
+    local now = os.time()
+    if (now - lastTraitDefsTry) < 5 then return {} end
+    lastTraitDefsTry = now
+    local loaded = {}
     pcall(function()
         local data = ReplicatedStorage:FindFirstChild("src") and ReplicatedStorage.src:FindFirstChild("Data")
         local trMod = data and data:FindFirstChild("Traits")
         if trMod then
             local ok, res = pcall(require, trMod)
-            if ok and type(res) == "table" and type(res.info) == "table" then
-                cachedTraitDefs = res.info
+            if ok and type(res) == "table" and type(res.info) == "table" and next(res.info) ~= nil then
+                loaded = res.info
             end
         end
     end)
-    return cachedTraitDefs
+    if next(loaded) ~= nil then
+        cachedTraitDefs = loaded
+        return cachedTraitDefs
+    end
+    return {}
 end
 
 local function normalizeTraitKey(rawTrait)
@@ -388,16 +581,30 @@ local function inferRarityFallback(rawName, idName)
     elseif low:find("portal") or low:find("cube") or low:find("remnant") or low:find("reroll") or low:find("key") or low:find("orb") or low:find("ball") or low:find("staff") or low:find("wings") or low:find("dawn") or low:find("charm") then
         return "Mythic"
     else
-        return "Legendary"
+        return "common"
     end
 end
 
 local function scanGcFullInventoryIfDue(force)
     if type(getgc) ~= "function" then return nil end
-    if not force and (os.time() - lastGcScanAt) < 35 and (next(cachedGcPortals) ~= nil or next(cachedGcItems) ~= nil or #cachedGcUnits > 0) then
-        return { portals = cachedGcPortals, items = cachedGcItems, units = cachedGcUnits, complete = lastGcComplete }
+    local now = os.time()
+    local hasCached = (next(cachedGcPortals) ~= nil or next(cachedGcItems) ~= nil or #cachedGcUnits > 0 or lastGcComplete)
+    local minCooldown = force and 2 or 35
+    if (now - lastGcScanAt) < minCooldown and hasCached then
+        return {
+            portals = cachedGcPortals,
+            items = cachedGcItems,
+            units = cachedGcUnits,
+            traitRerolls = cachedTraitRerolls,
+            totalTraitRerolls = cachedTotalTraitRerolls,
+            starRemnants = cachedStarRemnants,
+            battlePass = cachedBattlePass,
+            towerData = cachedTowerData,
+            profileCur = cachedProfileCur,
+            complete = lastGcComplete,
+        }
     end
-    lastGcScanAt = os.time()
+    lastGcScanAt = now
 
     local unitDefs = getUnitDefs()
     local itemDefs = getItemDefs()
@@ -436,7 +643,10 @@ local function scanGcFullInventoryIfDue(force)
             bpTierArrays = {}
             bpNamedContainers = {}
 
-            for _, t in ipairs(getgc(true)) do
+            for gcIdx, t in ipairs(getgc(true)) do
+                if gcIdx % 10000 == 0 then
+                    task.wait()
+                end
                 if type(t) == "table" then
                     if rawget(t, "Eclipse Portal") or rawget(t, "Sky Portal") or rawget(t, "Lotus Scepter") then
                         for dispName, itemId in pairs(t) do
@@ -528,7 +738,6 @@ local function scanGcFullInventoryIfDue(force)
                             local ctl = type(pdata) == "table" and rawget(pdata, "_ctl") or nil
                             local lvMods = type(ctl) == "table" and rawget(ctl, "_levelmodifiers") or nil
                             local modCount = type(lvMods) == "table" and #lvMods or 0
-                            local modStr = modCount > 0 and (tostring(modCount) .. " ม็อด") or nil
 
                             local low = (dispName .. " " .. itemId):lower()
                             local rarity = (type(def) == "table" and def.rarity) or ((low:find("secret") or low:find("explosion") or low:find("demon")) and "Secret" or "Mythic")
@@ -543,7 +752,7 @@ local function scanGcFullInventoryIfDue(force)
                                     tier = tierStr,
                                     hearts = hearts,
                                     multiplier = multStr,
-                                    mods = modStr,
+                                    mod_count = modCount > 0 and modCount or nil,
                                 }
                             end
                             portalsMap[gkey].amount = portalsMap[gkey].amount + 1
@@ -715,7 +924,7 @@ local function scanGcFullInventoryIfDue(force)
             if type(resTbl) == "table" then
                 for rk, rv in pairs(resTbl) do
                     local num = tonumber(rv)
-                    if type(rk) == "string" and num then
+                    if type(rk) == "string" and string.sub(rk, 1, 1) ~= "_" and num then
                         if rk == "SummerPearls" then profileCur["Summer Pearls"] = num
                         elseif rk == "AprilCoins" then profileCur["Dawn Coins"] = num
                         else profileCur[rk] = num end
@@ -921,12 +1130,13 @@ local function scanGcFullInventoryIfDue(force)
             battlePass = battlePassSummary,
             towerData = towerSummary,
             profileCur = profileCur,
+            hasUniqueContainer = (type(uniqueContainer) == "table"),
             complete = (type(normalContainer) == "table" and next(itemsMap) ~= nil),
         }
     end)
 
     if ok and result then
-        if next(result.portals) ~= nil then cachedGcPortals = result.portals end
+        if result.hasUniqueContainer or next(result.portals) ~= nil then cachedGcPortals = result.portals end
         if next(result.items) ~= nil then cachedGcItems = result.items end
         if #result.units > 0 then cachedGcUnits = result.units end
         if result.traitRerolls ~= nil then cachedTraitRerolls = result.traitRerolls end
@@ -1054,7 +1264,7 @@ local function readUsefulItems(allowGcScan)
         gcRes = { portals = cachedGcPortals, items = cachedGcItems, units = cachedGcUnits, complete = lastGcComplete }
     end
 
-    if gcRes and next(gcRes.portals) ~= nil then
+    if gcRes and (next(gcRes.portals) ~= nil or gcRes.complete) then
         cachedCategoryItems.portal = gcRes.portals
         seenPortal = true
     elseif seenPortal and next(counts.portal) ~= nil then
@@ -1085,21 +1295,27 @@ local function readEquippedTeam()
     local team = {}
     pcall(function()
         if not cachedTraitByImage then
-            cachedTraitByImage = {}
-            local rs = game:GetService("ReplicatedStorage")
-            local pkg = rs:FindFirstChild("packages")
-            local assets = pkg and pkg:FindFirstChild("assets")
-            local gui = assets and assets:FindFirstChild("gui")
-            local traitIcons = gui and gui:FindFirstChild("TraitIcons")
-            if traitIcons then
-                for _, child in ipairs(traitIcons:GetChildren()) do
-                    if child:IsA("ImageLabel") and #child.Image > 0 then
-                        cachedTraitByImage[child.Image] = child.Name:lower()
+            local now = os.time()
+            if (now - lastTraitByImageTry) >= 5 then
+                lastTraitByImageTry = now
+                local loadedTraits = {}
+                local pkg = ReplicatedStorage:FindFirstChild("packages")
+                local assets = pkg and pkg:FindFirstChild("assets")
+                local gui = assets and assets:FindFirstChild("gui")
+                local traitIcons = gui and gui:FindFirstChild("TraitIcons")
+                if traitIcons then
+                    for _, child in ipairs(traitIcons:GetChildren()) do
+                        if child:IsA("ImageLabel") and #child.Image > 0 then
+                            loadedTraits[child.Image] = child.Name:lower()
+                        end
                     end
+                end
+                if next(loadedTraits) ~= nil then
+                    cachedTraitByImage = loadedTraits
                 end
             end
         end
-        local traitByImage = cachedTraitByImage
+        local traitByImage = cachedTraitByImage or {}
 
         local pg = LocalPlayer:FindFirstChild("PlayerGui")
         local su = pg and pg:FindFirstChild("spawn_units")
@@ -1213,7 +1429,7 @@ local function detectState()
 end
 
 -- Wait for _stats + RAM inventory to load before taking initial match baseline
-local startCurrencies, statsReady = readCurrencies()
+local _, statsReady = readCurrencies()
 local matchStartTime = os.time()
 local sentForCurrentMatch = false
 local matchBaseline = {
@@ -1381,7 +1597,6 @@ end
 local function captureMatchBaseline(forceScan)
     local snap = takeInventorySnapshot(forceScan == true)
     if snap.ready then
-        startCurrencies = snap.currencies
         statsReady = true
         matchBaseline.currencies = snap.currencies
         matchBaseline.ready = true
@@ -1403,7 +1618,6 @@ captureMatchBaseline(true)
 
 -- 1. Heartbeat loop (every 45s) + Fast watcher when Items GUI is open
 local lastQuickSync = 0
-local lastItemSig = ""
 
 local function attachProfileMetadata(cur, gcObj)
     local rr = (type(gcObj) == "table" and gcObj.traitRerolls ~= nil) and gcObj.traitRerolls or cachedTraitRerolls
@@ -1469,6 +1683,14 @@ local function sendHeartbeatNow(itemsList, unitsOverride, completeOverride)
             end
         end
 
+        if type(cachedProfileCur) == "table" then
+            for k, v in pairs(cachedProfileCur) do
+                if type(k) == "string" and string.sub(k, 1, 1) ~= "_" and (cur[k] == nil or (cur[k] == 0 and v > 0)) then
+                    cur[k] = v
+                end
+            end
+        end
+
         attachProfileMetadata(cur, nil)
 
         if gcComplete and not matchBaseline.hasItems and not sentForCurrentMatch then
@@ -1497,7 +1719,9 @@ local function sendHeartbeatNow(itemsList, unitsOverride, completeOverride)
         end
 
         local nowTs = os.time()
-        local forceFull = (nowTs - lastFullPayloadAt) >= 600
+        local forceFullItems = (nowTs - lastFullItemsAt) >= 600
+        local forceFullUnits = (nowTs - lastFullUnitsAt) >= 600
+
         local iParts = {}
         if type(usefulItems) == "table" then
             for _, it in ipairs(usefulItems) do
@@ -1506,7 +1730,7 @@ local function sendHeartbeatNow(itemsList, unitsOverride, completeOverride)
             table.sort(iParts)
         end
         local curItemsSig = table.concat(iParts, "|")
-        local sendItems = (forceFull or curItemsSig ~= lastSentItemsSig) and #iParts > 0
+        local sendItems = (forceFullItems or curItemsSig ~= lastSentItemsSig) and (#iParts > 0 or gcComplete)
 
         local uParts = {}
         if type(gcUnits) == "table" then
@@ -1515,11 +1739,7 @@ local function sendHeartbeatNow(itemsList, unitsOverride, completeOverride)
             end
         end
         local curUnitsSig = table.concat(uParts, "|")
-        local sendUnits = (forceFull or curUnitsSig ~= lastSentUnitsSig) and #uParts > 0
-
-        if sendItems then lastSentItemsSig = curItemsSig end
-        if sendUnits then lastSentUnitsSig = curUnitsSig end
-        if sendItems or sendUnits then lastFullPayloadAt = nowTs end
+        local sendUnits = (forceFullUnits or curUnitsSig ~= lastSentUnitsSig) and #uParts > 0
 
         postIngest({
             event_type = "heartbeat",
@@ -1532,33 +1752,42 @@ local function sendHeartbeatNow(itemsList, unitsOverride, completeOverride)
             items_complete = sendItems and gcComplete or false,
             units = sendUnits and gcUnits or nil,
             team = equippedTeam
-        })
+        }, function()
+            local okTs = os.time()
+            if sendItems then
+                lastSentItemsSig = curItemsSig
+                lastFullItemsAt = okTs
+            end
+            if sendUnits then
+                lastSentUnitsSig = curUnitsSig
+                lastFullUnitsAt = okTs
+            end
+        end)
     end
 end
 
 task.spawn(function()
-    while true do
+    while isSessionActive() do
         sendHeartbeatNow(nil, nil, nil)
         task.wait(45)
     end
 end)
 
 task.spawn(function()
-    while true do
+    while isSessionActive() do
         pcall(function()
             local pg = LocalPlayer:FindFirstChild("PlayerGui")
             local itemsGui = pg and pg:FindFirstChild("items")
-            if itemsGui and itemsGui.Enabled then
+            if itemsGui and itemsGui.Enabled and (os.time() - lastQuickSync) >= 4 then
                 local itemsList, sawAny, gcUnits, isComplete = readUsefulItems(false)
                 if sawAny then
                     local parts = {}
                     for _, it in ipairs(itemsList) do
-                        table.insert(parts, (it.category or "i") .. ":" .. it.name .. "=" .. tostring(it.amount) .. ":" .. tostring(it.tier or ""))
+                        table.insert(parts, (it.category or "i") .. ":" .. tostring(it.name) .. "=" .. tostring(it.amount) .. ":" .. tostring(it.tier or ""))
                     end
                     table.sort(parts)
                     local sig = table.concat(parts, "|")
-                    if sig ~= lastItemSig and (os.time() - lastQuickSync) >= 4 then
-                        lastItemSig = sig
+                    if sig ~= lastSentItemsSig then
                         lastQuickSync = os.time()
                         sendHeartbeatNow(itemsList, gcUnits, isComplete)
                     end
@@ -1574,7 +1803,7 @@ task.spawn(function()
     local pg = LocalPlayer:WaitForChild("PlayerGui", 15)
     if not pg then return end
 
-    while true do
+    while isSessionActive() do
         pcall(function()
             local resultsUI = pg:FindFirstChild("ResultsUI")
             if resultsUI and resultsUI.Enabled and not sentForCurrentMatch then
@@ -1582,7 +1811,7 @@ task.spawn(function()
                 -- Wait 3.5s for server to finish crediting _stats & RAM inventory after ResultsUI opens
                 task.wait(3.5)
                 local duration = math.max(1, os.time() - matchStartTime)
-                local _, mode, mapName, _ = detectState()
+                local curStatus, mode, mapName, curWave = detectState()
                 local endSnap = takeInventorySnapshot(true)
                 local endCurrencies, endReady = endSnap.currencies, endSnap.ready
                 local endGc = endSnap.gcObj
@@ -1662,6 +1891,11 @@ task.spawn(function()
 
                 postIngest({
                     event_type = "run_complete",
+                    run_id = generateRunId(),
+                    status = curStatus,
+                    current_mode = mode,
+                    current_map = mapName,
+                    current_wave = curWave,
                     mode = mode,
                     map_name = mapName,
                     result = resultStatus,
@@ -1806,6 +2040,7 @@ task.spawn(function()
 
             postIngest({
                 event_type = "run_complete",
+                run_id = generateRunId(),
                 status = curStatus,
                 current_mode = curMode,
                 current_map = curMap,
@@ -1828,7 +2063,7 @@ task.spawn(function()
         pendingOpened = nil
     end
 
-    while true do
+    while isSessionActive() do
         local waitInterval = 1.5
         pcall(function()
             local uiOpen, openTreasureVis, curChests = readDungeonOpenTreasureState(pg)
@@ -1887,5 +2122,3 @@ task.spawn(function()
         task.wait(waitInterval)
     end
 end)
-
-print("[AA Tracker] Connected as " .. tostring(cfg.BOT_NAME))

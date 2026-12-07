@@ -1,0 +1,34 @@
+'use client';
+
+import { AlertTriangle, RefreshCw } from 'lucide-react';
+
+export default function ShareError({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  return (
+    <div className="min-h-screen bg-[#070506] text-zinc-100 flex items-center justify-center p-6">
+      <div className="max-w-md w-full rounded-2xl border border-red-500/30 bg-[#13080b]/95 p-6 text-center space-y-4 shadow-2xl">
+        <div className="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/35 flex items-center justify-center mx-auto text-red-300">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
+        <div className="space-y-1.5">
+          <h1 className="text-base font-bold text-white">ไม่สามารถโหลดหน้าดูสถานะฟาร์มได้</h1>
+          <p className="text-xs text-zinc-400">
+            กรุณาลองรีเฟรชอีกครั้ง หรือติดต่อเจ้าของร้านหากลิงก์หมดอายุ
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={reset}
+          className="aa-btn aa-btn--primary mx-auto"
+        >
+          <RefreshCw className="w-4 h-4" />
+          <span>โหลดใหม่</span>
+        </button>
+      </div>
+    </div>
+  );
+}

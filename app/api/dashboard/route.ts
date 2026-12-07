@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rateLimit';
+import { logError } from '@/lib/logger';
+
+const LOG_PAGE_LIMIT = 200;
 
 export async function GET(request: Request) {
   const supabase = await createServerSupabase();
@@ -9,6 +13,14 @@ export async function GET(request: Request) {
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const rl = await checkRateLimit(`dashboard-read:${user.id}`, { limit: 120, windowMs: 60_000 });
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
   }
 
   const { searchParams } = new URL(request.url);
@@ -22,17 +34,20 @@ export async function GET(request: Request) {
       .select('*')
       .gte('created_at', sinceIso)
       .order('created_at', { ascending: false })
-      .limit(200),
+      .limit(LOG_PAGE_LIMIT + 1),
     supabase.from('inventory_snapshots').select('*'),
   ]);
 
   if (accountsRes.error || logsRes.error || snapshotsRes.error) {
+    logError('dashboard_query_failed', {
+      userId: user.id,
+      accErr: accountsRes.error?.message,
+      logsErr: logsRes.error?.message,
+      snapErr: snapshotsRes.error?.message,
+    });
     return NextResponse.json(
-      {
-        error:
-          accountsRes.error?.message || logsRes.error?.message || snapshotsRes.error?.message,
-      },
-      { status: 500 }
+      { error: 'Failed to load dashboard data' },
+      { status: 500, headers: { 'Cache-Control': 'private, no-store' } }
     );
   }
 
@@ -41,19 +56,27 @@ export async function GET(request: Request) {
 
   const accounts = (accountsRes.data || []).map((acc) => {
     const lastMs = new Date(acc.last_heartbeat).getTime();
-    const isOffline = nowMs - lastMs > OFFLINE_THRESHOLD_MS;
+    const isOffline = Number.isNaN(lastMs) || nowMs - lastMs > OFFLINE_THRESHOLD_MS;
     return {
       ...acc,
       live_status: isOffline ? 'offline' : acc.status,
     };
   });
 
-  return NextResponse.json({
-    accounts,
-    run_logs: logsRes.data || [],
-    snapshots: snapshotsRes.data || [],
-    hours,
-  });
+  const rawLogs = logsRes.data || [];
+  const logsTruncated = rawLogs.length > LOG_PAGE_LIMIT;
+  const runLogs = logsTruncated ? rawLogs.slice(0, LOG_PAGE_LIMIT) : rawLogs;
+
+  return NextResponse.json(
+    {
+      accounts,
+      run_logs: runLogs,
+      logsTruncated,
+      snapshots: snapshotsRes.data || [],
+      hours,
+    },
+    { headers: { 'Cache-Control': 'private, no-store', ...rateLimitHeaders(rl) } }
+  );
 }
 
 export async function DELETE(request: Request) {
@@ -66,11 +89,25 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const rl = await checkRateLimit(`dashboard-delete:${user.id}`, { limit: 10, windowMs: 60_000 });
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   if (searchParams.get('action') === 'clear_logs') {
     const { error } = await supabase.from('run_logs').delete().eq('user_id', user.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ ok: true });
+    if (error) {
+      logError('dashboard_clear_logs_failed', { userId: user.id, err: error.message });
+      return NextResponse.json({ error: 'Failed to clear logs' }, { status: 500 });
+    }
+    return NextResponse.json(
+      { ok: true },
+      { headers: { 'Cache-Control': 'private, no-store', ...rateLimitHeaders(rl) } }
+    );
   }
 
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
