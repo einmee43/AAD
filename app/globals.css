@@ -289,6 +289,57 @@ textarea:focus-visible,
   animation: fadeSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Editorial Obsidian Hero Motion (Login Showcase) */
+@keyframes awgeFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes awgeStageEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.92);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes awgeWatermarkRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.awge-float-a {
+  animation: awgeFloat 5.6s ease-in-out infinite;
+}
+.awge-float-b {
+  animation: awgeFloat 6.6s ease-in-out -1.8s infinite;
+}
+.awge-float-c {
+  animation: awgeFloat 6.0s ease-in-out -3.4s infinite;
+}
+.awge-stage-enter {
+  animation: awgeStageEnter 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.awge-watermark-rise {
+  animation: awgeWatermarkRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .kage-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
