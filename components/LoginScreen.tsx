@@ -13,9 +13,10 @@ import { createClient } from '@/lib/supabase/client';
 
 const SHOWCASE_CARDS = [
   {
-    src: '/maps/Map_-_Cursed_Academy.png',
-    label: 'Cursed Academy',
-    tag: 'DUNGEON',
+    src: '/maps/Challenges.webp',
+    label: 'Daily Challenges',
+    tag: 'CHALLENGES',
+    align: 'left' as const,
     className:
       'w-32 sm:w-44 aspect-[3/4] -rotate-6 translate-y-4 sm:translate-y-6 hover:rotate-0 hover:translate-y-2 z-10',
   },
@@ -23,13 +24,15 @@ const SHOWCASE_CARDS = [
     src: '/maps/Infinity_Castle.webp',
     label: 'Infinity Mansion',
     tag: 'TOWER',
+    align: 'center' as const,
     className:
       'w-36 sm:w-52 aspect-[3/4] z-20 shadow-[0_32px_90px_rgba(0,0,0,0.9)] hover:-translate-y-2',
   },
   {
-    src: '/maps/Shibuya_Incident_UOThumbnail.webp',
-    label: 'Shibuya Incident',
-    tag: 'PORTALS',
+    src: '/maps/Raid.png',
+    label: 'Raid Stages',
+    tag: 'RAID',
+    align: 'right' as const,
     className:
       'w-32 sm:w-44 aspect-[3/4] rotate-6 translate-y-4 sm:translate-y-6 hover:rotate-0 hover:translate-y-2 z-10',
   },
@@ -136,7 +139,7 @@ export default function LoginScreen({
             NEXTY
           </div>
 
-          <div className="relative z-10 flex items-center justify-center -space-x-4 sm:-space-x-3">
+          <div className="relative z-10 flex items-center justify-center -space-x-2 sm:space-x-0 sm:gap-2">
             {SHOWCASE_CARDS.map((card) => (
               <div
                 key={card.label}
@@ -151,7 +154,15 @@ export default function LoginScreen({
                   aria-hidden="true"
                   className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"
                 />
-                <div className="absolute inset-x-3 bottom-3 flex flex-col gap-0.5">
+                <div
+                  className={`absolute inset-x-3 bottom-3 flex flex-col gap-0.5 ${
+                    card.align === 'right'
+                      ? 'text-right'
+                      : card.align === 'center'
+                      ? 'text-center'
+                      : 'text-left'
+                  }`}
+                >
                   <span className="text-[9px] sm:text-[10px] font-semibold tracking-[0.14em] text-zinc-300/90">
                     {card.tag}
                   </span>
