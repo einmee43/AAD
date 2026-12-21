@@ -149,7 +149,7 @@ export default function ProfileSidebar({
         !hasRightColumn
           ? 'lg:col-span-12 max-w-2xl w-full mx-auto'
           : 'lg:col-span-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start'
-      } rounded-2xl border p-5 relative lg:overflow-y-auto kage-scroll transition-all duration-300 border-[var(--color-border-strong)] bg-[var(--color-surface-1)]/92 shadow-[0_0_40px_var(--logo-glow)]`}
+      } rounded-3xl border p-5 relative lg:overflow-y-auto kage-scroll transition-all duration-300 border-white/[0.08] bg-[#0c0c10]/88 backdrop-blur-xl shadow-[0_24px_60px_rgba(0,0,0,0.45)]`}
     >
       {/* Quick Bot Selector Dropdown when managing 2+ bots */}
       {accountsLength > 1 && accounts.length > 1 && onSelectBot && (
@@ -595,7 +595,7 @@ export default function ProfileSidebar({
 
         {/* Heaven's Stadium (UPD 21.6.0) */}
         {vis.tower && hasArena && (
-          <div className="col-span-2 rounded-xl border border-fuchsia-400/35 bg-[var(--color-surface-2)]/90 p-3">
+          <div className="col-span-2 rounded-2xl border border-white/[0.09] bg-[#111115]/90 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Swords className="w-4 h-4 shrink-0 text-fuchsia-300" />
@@ -641,7 +641,7 @@ export default function ProfileSidebar({
             </div>
 
             {arenaHasDailyBoost && (
-              <div className="mt-2.5 rounded-lg border border-fuchsia-400/20 bg-[var(--color-surface-inset)] p-2.5">
+              <div className="mt-2.5 rounded-xl border border-white/[0.07] bg-[#09090d] p-2.5">
                 <div className="flex items-center justify-between gap-2 text-[10px]">
                   <span className="inline-flex items-center gap-1 font-bold text-amber-300">
                     <Flame className="w-3 h-3 text-amber-300" />

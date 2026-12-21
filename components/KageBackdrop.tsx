@@ -64,32 +64,23 @@ export default function KageBackdrop(_props: { theme?: string }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-      style={{
-        background: 'linear-gradient(160deg, #070917 0%, #05060b 55%, #020205 100%)',
-      }}
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050507]"
     >
-      {/* NOVA Soft White Ambient Radial Glows */}
+      {/* Subtle Top Atmospheric Haze */}
       <div
         className="absolute inset-0"
         style={{
-          backgroundImage: [
-            'radial-gradient(760px 460px at 80% 15%, rgba(255, 255, 255, 0.07), transparent 62%)',
-            'radial-gradient(620px 420px at 18% 85%, rgba(255, 255, 255, 0.05), transparent 62%)',
-          ].join(', '),
+          backgroundImage:
+            'radial-gradient(ellipse 75% 42% at 50% 0%, rgba(255, 255, 255, 0.06), transparent 68%)',
         }}
       />
 
-      {/* Subtle Vignette Grid */}
+      {/* Signature Warm-Amber to Slate-Teal Bottom Horizon Mist */}
       <div
-        className="absolute inset-0 opacity-60"
+        className="absolute inset-x-0 bottom-0 h-[36vh]"
         style={{
           backgroundImage:
-            'linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px)',
-          backgroundSize: '64px 64px',
-          WebkitMaskImage:
-            'radial-gradient(ellipse 80% 70% at 50% 42%, #000 20%, transparent 100%)',
-          maskImage: 'radial-gradient(ellipse 80% 70% at 50% 42%, #000 20%, transparent 100%)',
+            'radial-gradient(ellipse 65% 70% at 50% 100%, rgba(214, 174, 114, 0.065), rgba(48, 90, 104, 0.045) 45%, transparent 76%)',
         }}
       />
 
@@ -103,7 +94,7 @@ export default function KageBackdrop(_props: { theme?: string }) {
         }}
       />
 
-      {/* Soft White Pointer Glow */}
+      {/* Soft Pointer Glow */}
       <div
         ref={glowRef}
         className="absolute top-0 left-0 w-[480px] h-[480px] rounded-full pointer-events-none transition-opacity duration-200 will-change-transform"
@@ -111,7 +102,7 @@ export default function KageBackdrop(_props: { theme?: string }) {
           opacity: 0,
           transform: 'translate3d(-9999px, -9999px, 0)',
           background:
-            'radial-gradient(circle, rgba(255,255,255,0.075) 0%, rgba(161,161,170,0.03) 40%, transparent 70%)',
+            'radial-gradient(circle, rgba(255,255,255,0.05) 0%, rgba(161,161,170,0.02) 40%, transparent 70%)',
         }}
       />
     </div>

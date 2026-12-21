@@ -5,8 +5,8 @@ export default function NextyLogo({ size = 'sm' }: { size?: 'sm' | 'lg' }) {
   return (
     <div className="flex items-center gap-3 select-none">
       <div
-        className={`rounded-xl border border-white/20 bg-[#040406] flex items-center justify-center shadow-[0_0_18px_rgba(255,255,255,0.14),inset_0_1px_0_rgba(255,255,255,0.12)] ${
-          size === 'lg' ? 'p-2' : 'p-1.5'
+        className={`rounded-full border border-white/[0.12] bg-[#050507] flex items-center justify-center ${
+          size === 'lg' ? 'p-2.5' : 'p-1.5'
         }`}
       >
         <svg

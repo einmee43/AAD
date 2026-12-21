@@ -150,23 +150,28 @@ export default function DashboardHeader({
   const hoursLabel = hours === 1 ? '1 ชม.' : hours === 168 ? '7 วัน' : `${hours} ชม.`;
 
   return (
-    <header className="sticky top-0 z-20 shrink-0 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/85 backdrop-blur-xl">
-      <div className="max-w-[1520px] mx-auto px-3 sm:px-8 py-2.5 lg:py-0 lg:h-16 flex flex-col lg:flex-row lg:items-center justify-between gap-2 lg:gap-3">
-        {/* Top Row: Logo + Desktop Nav + Action Buttons */}
-        <div className="flex items-center justify-between gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
-          <NextyLogo size="sm" />
+    <header className="sticky top-0 z-20 shrink-0 pt-3 pb-2 pointer-events-none">
+      <div className="max-w-[1520px] mx-auto px-3 sm:px-8 flex flex-col gap-2">
+        {/* Floating Dual Pill Capsule Row */}
+        <div className="flex items-center justify-between gap-2.5 w-full min-w-0">
+          {/* Left Capsule: Logo + Desktop Nav */}
+          <div className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-white/[0.09] bg-[#0c0c0f]/82 backdrop-blur-xl px-3 sm:px-4 h-12 shadow-[0_12px_40px_rgba(0,0,0,0.48)] min-w-0">
+            <NextyLogo size="sm" />
 
-          {/* Desktop Inline Nav */}
-          <div className="hidden lg:flex items-center">{navButtons}</div>
+            <div className="hidden lg:flex items-center pl-3 border-l border-white/[0.08]">
+              {navButtons}
+            </div>
+          </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {/* Right Capsule: Status + Actions + User */}
+          <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-white/[0.09] bg-[#0c0c0f]/82 backdrop-blur-xl px-2 sm:px-2.5 h-12 shadow-[0_12px_40px_rgba(0,0,0,0.48)] shrink-0">
             {/* Live Sync / Offline Indicator (Desktop) */}
             {!readOnly && (isOffline || syncTimeStr) && (
               <span
-                className={`hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border tabular-nums ${
+                className={`hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium tabular-nums ${
                   isOffline
-                    ? 'bg-rose-500/15 border-rose-500/35 text-rose-200'
-                    : 'bg-[var(--color-surface-2)]/80 border-[var(--color-border-subtle)] text-zinc-300'
+                    ? 'bg-rose-500/15 text-rose-200'
+                    : 'text-zinc-300'
                 }`}
               >
                 {isOffline ? (
@@ -176,8 +181,11 @@ export default function DashboardHeader({
                   </>
                 ) : (
                   <>
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>อัปเดตล่าสุด {syncTimeStr}</span>
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 animate-ping" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                    </span>
+                    <span className="text-zinc-400">{syncTimeStr}</span>
                   </>
                 )}
               </span>
@@ -189,10 +197,10 @@ export default function DashboardHeader({
                 onClick={onOpenShare}
                 title="สร้างลิงก์แชร์แบบดูอย่างเดียวให้ลูกค้า"
                 aria-label="สร้างลิงก์แชร์"
-                className="aa-btn !px-2.5 sm:!px-3"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-100 active:scale-[0.97] transition-all cursor-pointer"
               >
-                <Share2 className="w-3.5 h-3.5 text-emerald-300" />
-                <span className="hidden sm:inline text-xs">แชร์ลิงก์</span>
+                <Share2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">แชร์ลิงก์</span>
               </button>
             )}
 
@@ -206,11 +214,11 @@ export default function DashboardHeader({
                 title="แจ้งเตือนในเว็บ"
                 aria-label="แจ้งเตือนในเว็บ"
                 aria-expanded={showAlerts}
-                className="aa-btn aa-btn--icon relative"
+                className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors relative cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-white text-[10px] font-bold text-zinc-950 flex items-center justify-center shadow-[0_0_8px_rgba(255,255,255,0.45)] tabular-nums">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-white text-[10px] font-bold text-zinc-950 flex items-center justify-center tabular-nums">
                     {unreadCount}
                   </span>
                 )}
@@ -220,10 +228,10 @@ export default function DashboardHeader({
                 <div
                   role="region"
                   aria-label="แจ้งเตือนในเว็บล่าสุด"
-                  className="fixed inset-x-3 top-16 sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-80 rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface-1)]/95 backdrop-blur-xl shadow-2xl p-3 z-50 space-y-2"
+                  className="fixed inset-x-3 top-16 sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-3 sm:w-80 rounded-3xl border border-white/[0.1] bg-[#0c0c0f]/95 backdrop-blur-xl shadow-2xl p-3.5 z-50 space-y-2"
                 >
-                  <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                    <span className="text-xs font-bold text-[var(--ember-soft)]">
+                  <div className="flex items-center justify-between pb-2 border-b border-white/[0.07]">
+                    <span className="text-xs font-semibold text-white">
                       แจ้งเตือนในเว็บล่าสุด
                     </span>
                     {alerts.length > 0 && (
@@ -245,14 +253,14 @@ export default function DashboardHeader({
                       {alerts.map((a) => (
                         <div
                           key={a.id}
-                          className={`rounded-xl border p-2.5 text-xs ${
+                          className={`rounded-2xl border p-2.5 text-xs ${
                             a.isRare
-                              ? 'border-amber-500/45 bg-amber-950/25'
-                              : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)]/70'
+                              ? 'border-amber-500/35 bg-amber-950/20'
+                              : 'border-white/[0.07] bg-white/[0.03]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-white truncate">{a.title}</span>
+                            <span className="font-semibold text-white truncate">{a.title}</span>
                             <span className="text-[10px] text-zinc-400 shrink-0 tabular-nums">
                               {timeAgo(a.createdAt)}
                             </span>
@@ -276,23 +284,23 @@ export default function DashboardHeader({
               onClick={onRefresh}
               title="Refresh"
               aria-label="รีเฟรชข้อมูล"
-              className="aa-btn aa-btn--icon"
+              className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             </button>
 
             {!readOnly && (
-              <div className="flex items-center gap-2 pl-2 border-l border-[var(--color-border-subtle)]">
+              <div className="flex items-center gap-2 pl-2 border-l border-white/[0.08]">
                 {user.avatar && (
                   <img
                     src={user.avatar}
                     alt={user.name}
                     width={28}
                     height={28}
-                    className="w-7 h-7 rounded-full border border-[var(--color-border-strong)]"
+                    className="w-7 h-7 rounded-full border border-white/15"
                   />
                 )}
-                <span className="text-xs font-medium hidden md:inline text-zinc-100 max-w-[120px] truncate">
+                <span className="text-xs font-medium hidden md:inline text-zinc-100 max-w-[110px] truncate">
                   {user.name}
                 </span>
                 <button
@@ -300,27 +308,27 @@ export default function DashboardHeader({
                   onClick={onSignOut}
                   title="Sign out"
                   aria-label="ออกจากระบบ"
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                  className="w-8 h-8 rounded-full inline-flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
           </div>
         </div>
 
-        {/* Mobile / Tablet Scrollable Nav Row */}
-        <div className="flex lg:hidden items-center justify-start overflow-x-auto kage-scroll pb-0.5">
+        {/* Mobile / Tablet Scrollable Nav Pill Row */}
+        <div className="pointer-events-auto flex lg:hidden items-center justify-start overflow-x-auto kage-scroll pb-0.5">
           {navButtons}
         </div>
       </div>
 
       {/* Always-Visible Customer Live Share Context Strip (Mobile + Desktop) */}
       {readOnly && (
-        <div className="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)]/90">
-          <div className="max-w-[1520px] mx-auto px-3 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="pointer-events-auto max-w-[1520px] mx-auto px-3 sm:px-8 mt-2">
+          <div className="rounded-full border border-white/[0.08] bg-[#0c0c0f]/82 backdrop-blur-xl px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{shareLabel || 'Nexty Shop Live'}</span>
               </span>

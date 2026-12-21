@@ -610,7 +610,7 @@ export default function InventoryPanel({
 
       {/* Primary Mode Switch (4 Primary Tabs) + Sub-Category Strip + Filters */}
       {allowedInventoryTabs.length > 0 && (
-        <div className="shrink-0 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-3 space-y-2.5">
+        <div className="shrink-0 rounded-3xl border border-white/[0.08] bg-[#0c0c10]/85 backdrop-blur-xl p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div
               className="flex flex-wrap items-center gap-1.5"
@@ -631,10 +631,10 @@ export default function InventoryPanel({
                     onClick={() => setInventoryTab(t.target)}
                     onKeyDown={(e) => handlePrimaryTabKeyDown(e, idx)}
                     aria-selected={isSelected}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border tabular-nums ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer border tabular-nums ${
                       isSelected
-                        ? 'bg-white text-zinc-950 border-white shadow-[0_0_12px_rgba(255,255,255,0.22)]'
-                        : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-white text-zinc-950 border-white shadow-[0_6px_20px_-8px_rgba(255,255,255,0.35)]'
+                        : 'bg-white/[0.03] border-white/[0.08] text-zinc-400 hover:text-zinc-100 hover:border-white/[0.16]'
                     }`}
                   >
                     {t.label}

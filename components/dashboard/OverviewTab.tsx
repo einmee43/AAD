@@ -146,7 +146,7 @@ export default function OverviewTab({
       {/* Multi-Bot Aggregate Shop KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {vis.status && (
-          <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-4 space-y-2">
+          <div className="rounded-3xl border border-white/[0.08] bg-[#0c0c10]/85 backdrop-blur-xl p-4 space-y-2">
             <div className="flex items-center justify-between text-xs text-zinc-400">
               <span>บอทออนไลน์รวม</span>
               <Bot className="w-4 h-4 text-emerald-400" />
@@ -167,7 +167,7 @@ export default function OverviewTab({
         )}
 
         {vis.currencies && vis.curSet.has('gems') && (
-          <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-4">
+          <div className="rounded-3xl border border-white/[0.08] bg-[#0c0c10]/85 backdrop-blur-xl p-4">
             <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
               <span>รวม Gems ทุกบอท</span>
               <img
@@ -185,7 +185,7 @@ export default function OverviewTab({
         )}
 
         {vis.currencies && vis.curSet.has('pearls') && (
-          <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-4">
+          <div className="rounded-3xl border border-white/[0.08] bg-[#0c0c10]/85 backdrop-blur-xl p-4">
             <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
               <span>รวม Pearls ทุกบอท</span>
               <img
@@ -203,7 +203,7 @@ export default function OverviewTab({
         )}
 
         {vis.currencies && vis.curSet.has('reroll') && (
-          <div className="rounded-2xl border border-purple-500/30 bg-[var(--color-surface-1)]/90 p-4">
+          <div className="rounded-3xl border border-white/[0.08] bg-[#0c0c10]/85 backdrop-blur-xl p-4">
             <div className="flex items-center justify-between text-xs text-purple-300/90 mb-1">
               <span>รวม Trait Reroll</span>
               <img
@@ -221,7 +221,7 @@ export default function OverviewTab({
         )}
 
         {vis.currencies && vis.curSet.has('remnant') && (
-          <div className="rounded-2xl border border-cyan-500/30 bg-[var(--color-surface-1)]/90 p-4">
+          <div className="rounded-3xl border border-white/[0.08] bg-[#0c0c10]/85 backdrop-blur-xl p-4">
             <div className="flex items-center justify-between text-xs text-cyan-300/90 mb-1">
               <span>รวม Star Remnant</span>
               <img
@@ -240,7 +240,7 @@ export default function OverviewTab({
       </div>
 
       {/* Multi-Bot Comparison Table / Mobile Cards */}
-      <section className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 overflow-hidden">
+      <section className="rounded-3xl border border-white/[0.08] bg-[#0c0c10]/85 backdrop-blur-xl overflow-hidden">
         <div className="p-4 border-b border-[var(--color-border-subtle)] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-white flex items-center gap-2">

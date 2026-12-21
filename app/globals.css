@@ -15,28 +15,28 @@
 }
 
 :root {
-  /* NOVA Monochrome Obsidian & White Palette */
-  --canvas: #05060b;
-  --surface-1: #141419;
-  --surface-2: #1b1b21;
-  --surface-inset: #0b0b0e;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  /* Editorial Obsidian & Monochrome White Palette (AWGE-inspired) */
+  --canvas: #050507;
+  --surface-1: #0c0c10;
+  --surface-2: #121216;
+  --surface-inset: #08080b;
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
   /* Kit Tokens (synced) */
-  --ink: #0b0b0e;
-  --panel: #0f0f13;
-  --panel-2: #141419;
-  --panel-3: #1b1b21;
-  --line: rgba(255, 255, 255, 0.14);
-  --line-strong: rgba(255, 255, 255, 0.28);
+  --ink: #08080b;
+  --panel: #0c0c10;
+  --panel-2: #121216;
+  --panel-3: #18181d;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.22);
   --text: #f4f4f5;
   --muted: #a1a1aa;
   --ember-1: #ffffff;
   --ember-2: #d4d4d8;
   --ember-soft: #e4e4e7;
   --logo-core: #ffffff;
-  --logo-glow: rgba(255, 255, 255, 0.18);
+  --logo-glow: rgba(255, 255, 255, 0.06);
 
   /* Semantic & Game Rarity Accents */
   --win: #19e3a0;
