@@ -145,9 +145,11 @@ async function fallbackMergeSnapshot(
     if (params.isLobby) {
       delete resolvedTower.active_room;
       delete resolvedTower.active_event_floor;
+      delete resolvedTower.active_arena_floor;
     } else if (params.incomingTower) {
       resolvedTower.active_room = params.incomingTower.active_room;
       resolvedTower.active_event_floor = params.incomingTower.active_event_floor;
+      resolvedTower.active_arena_floor = params.incomingTower.active_arena_floor;
     }
     mergedCurrencies._tower = resolvedTower;
   }

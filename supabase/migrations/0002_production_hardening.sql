@@ -165,7 +165,7 @@ begin
     end if;
 
     if p_is_lobby then
-      v_resolved_tower := v_resolved_tower - 'active_room' - 'active_event_floor';
+      v_resolved_tower := v_resolved_tower - 'active_room' - 'active_event_floor' - 'active_arena_floor';
     elsif p_tower is not null and jsonb_typeof(p_tower) = 'object' then
       if p_tower ? 'active_room' then
         v_resolved_tower := jsonb_set(v_resolved_tower, '{active_room}', p_tower -> 'active_room', true);
@@ -176,6 +176,11 @@ begin
         v_resolved_tower := jsonb_set(v_resolved_tower, '{active_event_floor}', p_tower -> 'active_event_floor', true);
       else
         v_resolved_tower := v_resolved_tower - 'active_event_floor';
+      end if;
+      if p_tower ? 'active_arena_floor' then
+        v_resolved_tower := jsonb_set(v_resolved_tower, '{active_arena_floor}', p_tower -> 'active_arena_floor', true);
+      else
+        v_resolved_tower := v_resolved_tower - 'active_arena_floor';
       end if;
     end if;
 

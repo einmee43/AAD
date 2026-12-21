@@ -1,8 +1,9 @@
 --[[
     ====================================================================
-    AA DROP TRACKER - LUA CLIENT v2.1.0 (Next.js + Supabase Dashboard)
+    AA DROP TRACKER - LUA CLIENT v2.2.0 (Next.js + Supabase Dashboard)
     - Heartbeat every 45s (detects farming / lobby / frozen bots)
     - Tracks currency deltas + ResultsUI rewards + Dungeon Chests
+    - UPD 21.6.0: Heaven's Stadium, Stadium Candies, Arena Charms, dynamic BP
     - Serialized HTTP queue with retry/backoff & singleton session guard
     ====================================================================
 ]]
@@ -41,7 +42,7 @@ if not httpRequest then
     return
 end
 
-local CLIENT_VERSION = "2.1.0"
+local CLIENT_VERSION = "2.2.0"
 local mySessionId = tostring(os.time()) .. "-" .. tostring(math.floor(os.clock() * 1000)) .. "-" .. tostring(math.random(100000, 999999))
 env.AA_TRACKER_SESSION_ID = mySessionId
 
@@ -221,6 +222,7 @@ local function readCurrencies()
             local gemObj = stats:FindFirstChild("gem_amount")
             local goldObj = stats:FindFirstChild("gold_amount")
             local pearlObj = stats:FindFirstChild("_resourceSummerPearls")
+            local candyObj = stats:FindFirstChild("_resourceHalloweenCandies")
             if gemObj and gemObj:IsA("ValueBase") then
                 currencies["Gems"] = tonumber(gemObj.Value) or 0
                 ready = true
@@ -231,6 +233,10 @@ local function readCurrencies()
             end
             if pearlObj and pearlObj:IsA("ValueBase") then
                 currencies["Summer Pearls"] = tonumber(pearlObj.Value) or 0
+                ready = true
+            end
+            if candyObj and candyObj:IsA("ValueBase") then
+                currencies["Stadium Candies"] = tonumber(candyObj.Value) or 0
                 ready = true
             end
             for _, child in ipairs(stats:GetChildren()) do
@@ -318,6 +324,7 @@ local cachedBattlePass = nil
 local cachedTowerData = nil
 local cachedActiveTowerRoom = nil
 local cachedActiveEventFloor = nil
+local cachedActiveArenaFloor = nil
 local cachedProfileCur = {}
 
 local function readTowerGuiInfo()
@@ -409,6 +416,10 @@ local cachedItemDefs = nil
 local lastItemDefsTry = 0
 local cachedTraitDefs = nil
 local lastTraitDefsTry = 0
+local cachedBattlePassDefs = nil
+local lastBattlePassDefsTry = 0
+local cachedGameplaySettings = nil
+local lastGameplaySettingsTry = 0
 local cachedKnownUnitNames = nil
 local cachedTraitByImage = nil
 local lastTraitByImageTry = 0
@@ -519,6 +530,52 @@ local function getTraitDefs()
     return {}
 end
 
+local function getBattlePassDefs()
+    if cachedBattlePassDefs ~= nil then return cachedBattlePassDefs end
+    local now = os.time()
+    if (now - lastBattlePassDefsTry) < 5 then return {} end
+    lastBattlePassDefsTry = now
+    local loaded = {}
+    pcall(function()
+        local data = ReplicatedStorage:FindFirstChild("src") and ReplicatedStorage.src:FindFirstChild("Data")
+        local bpMod = data and data:FindFirstChild("BattlePass")
+        if bpMod then
+            local ok, res = pcall(require, bpMod)
+            if ok and type(res) == "table" and next(res) ~= nil then
+                loaded = res
+            end
+        end
+    end)
+    if next(loaded) ~= nil then
+        cachedBattlePassDefs = loaded
+        return cachedBattlePassDefs
+    end
+    return {}
+end
+
+local function getGameplaySettings()
+    if cachedGameplaySettings ~= nil then return cachedGameplaySettings end
+    local now = os.time()
+    if (now - lastGameplaySettingsTry) < 5 then return {} end
+    lastGameplaySettingsTry = now
+    local loaded = {}
+    pcall(function()
+        local data = ReplicatedStorage:FindFirstChild("src") and ReplicatedStorage.src:FindFirstChild("Data")
+        local gsMod = data and data:FindFirstChild("GameplaySettings")
+        if gsMod then
+            local ok, res = pcall(require, gsMod)
+            if ok and type(res) == "table" and next(res) ~= nil then
+                loaded = res
+            end
+        end
+    end)
+    if next(loaded) ~= nil then
+        cachedGameplaySettings = loaded
+        return cachedGameplaySettings
+    end
+    return {}
+end
+
 local function normalizeTraitKey(rawTrait)
     local low = tostring(rawTrait or ""):lower()
     if low == "ethereal" then return "celestial"
@@ -567,6 +624,12 @@ local function classifyItemCategory(itemId, dispName, itemDef, rawEntry)
     end
     if grp == "materials" or idLow:find("^reroll_") or idLow == "summon_ticket" or idLow == "swordsmith_dawn_coin" then
         return "material"
+    end
+    if grp == "arena charms" then
+        return "charm"
+    end
+    if grp == "arena" then
+        return "arena"
     end
     if grp == "defenses" or grp == "charms" or grp == "emotes" or grp == "maps" then
         return "other"
@@ -658,7 +721,7 @@ local function scanGcFullInventoryIfDue(force)
                         profileTable = t
                     elseif rawget(t, "fairy_tail_shard") and rawget(t, "arrancar_mask") and type(rawget(t, "fairy_tail_shard")) == "number" then
                         bestNormalContainer = t
-                    elseif type(rawget(t, "mana_october")) == "table" or type(rawget(t, "trion_november")) == "table" or type(rawget(t, "flower_june")) == "table" then
+                    elseif type(rawget(t, "sniper_december")) == "table" or type(rawget(t, "silver_christmas")) == "table" or type(rawget(t, "mana_october")) == "table" or type(rawget(t, "trion_november")) == "table" or type(rawget(t, "flower_june")) == "table" then
                         table.insert(bpNamedContainers, t)
                     else
                         local v1 = rawget(t, 1)
@@ -921,12 +984,17 @@ local function scanGcFullInventoryIfDue(force)
             if pgo then profileCur["Gold"] = pgo end
             totalTraitRerollsVal = tonumber(rawget(profileTable, "total_trait_rerolls"))
             local resTbl = rawget(profileTable, "resources")
+            local gsSettings = getGameplaySettings()
+            local haCfg = type(gsSettings.HEAVENS_ARENA) == "table" and gsSettings.HEAVENS_ARENA or {}
+            local candiesKey = (type(haCfg.candies_resource) == "string" and haCfg.candies_resource) or "HalloweenCandies"
             if type(resTbl) == "table" then
                 for rk, rv in pairs(resTbl) do
                     local num = tonumber(rv)
                     if type(rk) == "string" and string.sub(rk, 1, 1) ~= "_" and num then
                         if rk == "SummerPearls" then profileCur["Summer Pearls"] = num
                         elseif rk == "AprilCoins" then profileCur["Dawn Coins"] = num
+                        elseif rk == candiesKey or rk == "HalloweenCandies" then profileCur["Stadium Candies"] = num
+                        elseif rk == "HolidayStars" then profileCur["Holiday Stars"] = num
                         else profileCur[rk] = num end
                     end
                 end
@@ -986,25 +1054,80 @@ local function scanGcFullInventoryIfDue(force)
 
                 table.sort(seasonsList, function(a, b) return a.xp > b.xp end)
 
+                -- Prefer GameplaySettings.CURRENT_BATTLEPASS (e.g. sniper_december) over older seasons with higher XP
+                local curBpId = type(gsSettings.CURRENT_BATTLEPASS) == "string" and gsSettings.CURRENT_BATTLEPASS or nil
+                if curBpId and type(bpData[curBpId]) == "table" then
+                    local sd = bpData[curBpId]
+                    local xpNum = tonumber(rawget(sd, "xp")) or 0
+                    local hasPrem = rawget(sd, "has_premium") == true
+                    local ct = rawget(sd, "claimed_tiers")
+                    local normCnt, normMap = countClaimed(type(ct) == "table" and rawget(ct, "normal") or nil)
+                    local premCnt, premMap = countClaimed(type(ct) == "table" and rawget(ct, "premium") or nil)
+                    bestSeason = {
+                        id = curBpId,
+                        name = prettifyId(curBpId),
+                        xp = math.floor(xpNum),
+                        has_premium = hasPrem,
+                        normal_claimed = normCnt,
+                        premium_claimed = premCnt,
+                        normMap = normMap,
+                        premMap = premMap,
+                    }
+                end
+
                 if bestSeason then
-                    -- Try matching tier definition table in GC for exact level, xp thresholds & reward preview
-                    local tierArr = nil
-                    for _, nc in ipairs(bpNamedContainers) do
-                        local sd = rawget(nc, bestSeason.id)
-                        if type(sd) == "table" then
-                            if type(rawget(sd, "tiers")) == "table" then tierArr = rawget(sd, "tiers")
-                            elseif type(rawget(sd, 1)) == "table" and rawget(rawget(sd, 1), "xp_required") ~= nil then tierArr = sd end
-                            if tierArr then break end
+                    -- Prefer ReplicatedStorage.src.Data.BattlePass directly; fallback to GC containers
+                    local bpDefs = getBattlePassDefs()
+                    local tierMap = nil
+                    local totalTiersDef = nil
+                    local bpDefEntry = bpDefs[bestSeason.id]
+                    if type(bpDefEntry) == "table" then
+                        if type(bpDefEntry.tiers) == "table" then tierMap = bpDefEntry.tiers end
+                        totalTiersDef = tonumber(bpDefEntry.total_tiers)
+                    end
+                    if not tierMap then
+                        for _, nc in ipairs(bpNamedContainers) do
+                            local sd = rawget(nc, bestSeason.id)
+                            if type(sd) == "table" then
+                                if type(rawget(sd, "tiers")) == "table" then tierMap = rawget(sd, "tiers")
+                                elseif type(rawget(sd, 1)) == "table" and rawget(rawget(sd, 1), "xp_required") ~= nil then tierMap = sd end
+                                if tierMap then break end
+                            end
                         end
                     end
-                    if not tierArr and #bpTierArrays == 1 then
-                        tierArr = bpTierArrays[1]
+                    if not tierMap and #bpTierArrays == 1 then
+                        tierMap = bpTierArrays[1]
                     end
 
                     local function describeReward(rw)
                         if type(rw) ~= "table" then return nil end
                         if tonumber(rw.gems) then return "Gems x" .. tostring(rw.gems) end
                         if tonumber(rw.gold) then return "Gold x" .. tostring(rw.gold) end
+                        local rwType = rawget(rw, "type")
+                        local params = rawget(rw, "params")
+                        if type(rwType) == "string" and type(params) == "table" then
+                            local pAmt = tonumber(rawget(params, "amount")) or 1
+                            if rwType == "resource" then
+                                local rName = tostring(rawget(params, "resource") or "Resource")
+                                return pAmt > 1 and (rName .. " x" .. tostring(pAmt)) or rName
+                            elseif rwType == "traits" then
+                                return "Trait Reroll x" .. tostring(pAmt)
+                            elseif rwType == "item" then
+                                local iid = rawget(params, "item_id")
+                                if type(iid) == "string" then
+                                    local d = itemDefs[iid]
+                                    local nm = (type(d) == "table" and d.name) or nameById[iid] or prettifyId(iid)
+                                    return pAmt > 1 and (nm .. " x" .. tostring(pAmt)) or nm
+                                end
+                            elseif rwType == "unit" then
+                                local uid = rawget(params, "unit_id")
+                                if type(uid) == "string" then
+                                    local d = unitDefs[uid]
+                                    local nm = (type(d) == "table" and d.name) or prettifyId(uid)
+                                    return pAmt > 1 and (nm .. " x" .. tostring(pAmt)) or nm
+                                end
+                            end
+                        end
                         local iid = rawget(rw, "item_id")
                         local uid = rawget(rw, "unit_id")
                         local amt = tonumber(rawget(rw, "amount")) or 1
@@ -1020,30 +1143,38 @@ local function scanGcFullInventoryIfDue(force)
                         return nil
                     end
 
-                    local maxLvl = 60
+                    local maxLvl = totalTiersDef or 50
                     local unlockedLvl = math.max(bestSeason.normal_claimed, bestSeason.premium_claimed)
                     local parsedTiers = {}
-                    if type(tierArr) == "table" and #tierArr > 0 then
-                        maxLvl = #tierArr
-                        local calcUnlocked = 0
-                        for idx, tObj in ipairs(tierArr) do
-                            if type(tObj) == "table" then
-                                local xReq = tonumber(rawget(tObj, "xp_required")) or 0
-                                if bestSeason.xp >= xReq then
-                                    calcUnlocked = idx
-                                end
-                                table.insert(parsedTiers, {
-                                    tier = idx,
-                                    xp_req = xReq,
-                                    normal = describeReward(rawget(tObj, "normal_reward")),
-                                    premium = describeReward(rawget(tObj, "premium_reward")),
-                                    n_claimed = bestSeason.normMap[tostring(idx)] == true,
-                                    p_claimed = bestSeason.premMap[tostring(idx)] == true,
-                                })
-                            end
+                    if type(tierMap) == "table" then
+                        local maxIdx = 0
+                        for k, _ in pairs(tierMap) do
+                            local kn = tonumber(k)
+                            if kn and kn > maxIdx then maxIdx = kn end
                         end
-                        if calcUnlocked > unlockedLvl then
-                            unlockedLvl = calcUnlocked
+                        if maxIdx > 0 then
+                            maxLvl = math.max(totalTiersDef or 0, maxIdx)
+                            local calcUnlocked = 0
+                            for idx = 1, maxIdx do
+                                local tObj = tierMap[idx] or tierMap[tostring(idx)]
+                                if type(tObj) == "table" then
+                                    local xReq = tonumber(rawget(tObj, "xp_required")) or 0
+                                    if bestSeason.xp >= xReq then
+                                        calcUnlocked = idx
+                                    end
+                                    table.insert(parsedTiers, {
+                                        tier = idx,
+                                        xp_req = xReq,
+                                        normal = describeReward(rawget(tObj, "normal_reward")),
+                                        premium = describeReward(rawget(tObj, "premium_reward")),
+                                        n_claimed = bestSeason.normMap[tostring(idx)] == true,
+                                        p_claimed = bestSeason.premMap[tostring(idx)] == true,
+                                    })
+                                end
+                            end
+                            if calcUnlocked > unlockedLvl then
+                                unlockedLvl = calcUnlocked
+                            end
                         end
                     end
 
@@ -1069,7 +1200,19 @@ local function scanGcFullInventoryIfDue(force)
         local eventFloors = nil
         local dungeonDepth = nil
 
+        local arenaFloor, arenaBest, arenaHp, arenaSr = nil, nil, nil, nil
+        local arenaSrCap = tonumber(haCfg and haCfg.star_remnant_daily_cap) or nil
+        local arenaMaxFloor = tonumber(haCfg and haCfg.max_floor) or nil
+
         if profileTable then
+            local ha = rawget(profileTable, "_heavens_arena")
+            if type(ha) == "table" then
+                arenaFloor = tonumber(rawget(ha, "f"))
+                arenaBest = tonumber(rawget(ha, "b"))
+                arenaHp = tonumber(rawget(ha, "hp"))
+                arenaSr = tonumber(rawget(ha, "sr"))
+            end
+
             local ld = rawget(profileTable, "level_data")
             local it = type(ld) == "table" and rawget(ld, "infinite_tower") or nil
             if type(it) == "table" then
@@ -1104,7 +1247,7 @@ local function scanGcFullInventoryIfDue(force)
                 end
             end
         end
-        if finalRoom or eventFloors or evCleared or guiTower.event_name or dungeonDepth then
+        if finalRoom or eventFloors or evCleared or guiTower.event_name or dungeonDepth or arenaFloor or arenaBest then
             towerSummary = {
                 infinite_room = finalRoom,
                 season = guiTower.season,
@@ -1117,6 +1260,12 @@ local function scanGcFullInventoryIfDue(force)
                 event_rank_pct = guiTower.event_rank_pct,
                 event_rank = guiTower.event_rank,
                 dungeon_depth = dungeonDepth,
+                arena_floor = arenaFloor,
+                arena_best = arenaBest,
+                arena_hp = arenaHp,
+                arena_sr = arenaSr,
+                arena_sr_cap = arenaSrCap,
+                arena_max_floor = arenaMaxFloor,
             }
         end
 
@@ -1402,8 +1551,12 @@ local function detectState()
                 local lowLvl = lvlTxt:lower()
                 local roomNum = tonumber(lowLvl:match("room%s*(%d+)"))
                 local floorNum = tonumber(lowLvl:match("floor%s*(%d+)"))
+                local mTxt = (mLbl and mLbl:IsA("TextLabel") and mLbl.Text or ""):lower()
                 if lowLvl:find("dungeon") or lowLvl:find("depth") then
                     mode = "Dungeon"
+                elseif lowLvl:find("stadium") or lowLvl:find("arena") or lowLvl:find("fight:%s*floor") or lowLvl:find("climb:%s*floor") or mTxt:find("stadium") or mTxt:find("arena") then
+                    mode = "Heaven's Stadium"
+                    if floorNum and floorNum > 0 then cachedActiveArenaFloor = floorNum end
                 elseif lowLvl:find("infinity mansion") or lowLvl:find("infinite tower") or lowLvl:find("infinity castle") or (roomNum and not lowLvl:find("dungeon")) then
                     mode = "Infinity Tower"
                     if roomNum and roomNum > 0 then cachedActiveTowerRoom = roomNum end
@@ -1423,6 +1576,7 @@ local function detectState()
     if status == "lobby" then
         cachedActiveTowerRoom = nil
         cachedActiveEventFloor = nil
+        cachedActiveArenaFloor = nil
     end
 
     return status, mode, mapName, waveStr
@@ -1636,7 +1790,7 @@ local function attachProfileMetadata(cur, gcObj)
     if type(bp) == "table" then
         cur["_battlepass"] = bp
     end
-    if type(tw) == "table" or cachedActiveTowerRoom or cachedActiveEventFloor then
+    if type(tw) == "table" or cachedActiveTowerRoom or cachedActiveEventFloor or cachedActiveArenaFloor then
         local towerOut = {}
         if type(tw) == "table" then
             for k, v in pairs(tw) do towerOut[k] = v end
@@ -1654,6 +1808,7 @@ local function attachProfileMetadata(cur, gcObj)
         end
         if cachedActiveTowerRoom then towerOut.active_room = cachedActiveTowerRoom end
         if cachedActiveEventFloor then towerOut.active_event_floor = cachedActiveEventFloor end
+        if cachedActiveArenaFloor then towerOut.active_arena_floor = cachedActiveArenaFloor end
         if next(towerOut) ~= nil then
             cur["_tower"] = towerOut
         end

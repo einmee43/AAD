@@ -13,6 +13,7 @@ export type ShareCurrencyKey =
   | 'level'
   | 'gems'
   | 'pearls'
+  | 'candies'
   | 'gold'
   | 'dawn'
   | 'reroll'
@@ -34,6 +35,7 @@ export const ALL_SHARE_CURRENCIES: ShareCurrencyKey[] = [
   'level',
   'gems',
   'pearls',
+  'candies',
   'gold',
   'dawn',
   'reroll',
@@ -69,6 +71,7 @@ export const SHARE_CURRENCY_META: Array<{
   { key: 'level', label: 'Level / XP' },
   { key: 'gems', label: 'Gems' },
   { key: 'pearls', label: 'Summer Pearls' },
+  { key: 'candies', label: 'Stadium Candies' },
   { key: 'gold', label: 'Gold' },
   { key: 'dawn', label: 'Dawn Coins' },
   { key: 'reroll', label: 'Trait Reroll' },

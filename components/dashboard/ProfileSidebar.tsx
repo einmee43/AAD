@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import {
+  Candy,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -9,6 +10,7 @@ import {
   Crown,
   Flame,
   Layers,
+  Swords,
 } from 'lucide-react';
 import StatusPill from '@/components/ui/StatusPill';
 import {
@@ -102,6 +104,13 @@ export default function ProfileSidebar({
     Boolean(activeTower?.event_name) ||
     evCleared > 0 ||
     Boolean(activeTower?.active_event_floor);
+  const stadiumCandies = Number(
+    activeCurrencies['Stadium Candies'] ?? activeCurrencies['HalloweenCandies'] ?? 0
+  );
+  const hasArena =
+    typeof activeTower?.arena_floor === 'number' ||
+    typeof activeTower?.arena_best === 'number' ||
+    Boolean(activeTower?.active_arena_floor);
 
   return (
     <section
@@ -302,6 +311,20 @@ export default function ProfileSidebar({
               <div className="text-[11px] text-amber-300/85">Dawn Coins</div>
               <div className="text-sm font-bold text-amber-300 truncate tabular-nums">
                 {Number(activeCurrencies['Dawn Coins'] || 0).toLocaleString()}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {vis.currencies && vis.curSet.has('candies') && stadiumCandies > 0 && (
+          <div className="rounded-xl border border-fuchsia-500/35 bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/30 flex items-center justify-center text-fuchsia-300 shrink-0">
+              <Candy className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] text-fuchsia-300/85">Stadium Candies</div>
+              <div className="text-sm font-bold text-fuchsia-200 truncate tabular-nums">
+                {stadiumCandies.toLocaleString()}
               </div>
             </div>
           </div>
@@ -536,6 +559,51 @@ export default function ProfileSidebar({
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Heaven's Stadium (UPD 21.6.0) */}
+        {vis.tower && hasArena && (
+          <div className="col-span-2 rounded-xl border border-fuchsia-400/35 bg-[var(--color-surface-2)]/90 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Swords className="w-4 h-4 shrink-0 text-fuchsia-300" />
+                <span className="text-[11px] font-semibold text-zinc-200 truncate">
+                  Heaven&apos;s Stadium
+                </span>
+              </div>
+              {activeTower?.active_arena_floor ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/45 text-[10px] font-bold text-fuchsia-200 animate-pulse shrink-0 tabular-nums">
+                  ⚔️ Floor {activeTower.active_arena_floor}
+                </span>
+              ) : (
+                <span className="text-xs font-extrabold text-fuchsia-200 shrink-0 tabular-nums">
+                  Floor {activeTower?.arena_floor ?? activeTower?.arena_best ?? 0}
+                  {activeTower?.arena_max_floor ? `/${activeTower.arena_max_floor}` : ''}
+                </span>
+              )}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-300 tabular-nums">
+              {typeof activeTower?.arena_best === 'number' && (
+                <span>
+                  Best: <strong className="text-white">{activeTower.arena_best}</strong>
+                </span>
+              )}
+              {typeof activeTower?.arena_hp === 'number' && (
+                <span className="text-zinc-400">
+                  • HP: <strong className="text-emerald-300">{activeTower.arena_hp}</strong>
+                </span>
+              )}
+              {typeof activeTower?.arena_sr === 'number' && (
+                <span className="text-zinc-400">
+                  • SR:{' '}
+                  <strong className="text-cyan-300">
+                    {activeTower.arena_sr}
+                    {activeTower.arena_sr_cap ? `/${activeTower.arena_sr_cap}` : ''}
+                  </strong>
+                </span>
+              )}
+            </div>
           </div>
         )}
 

@@ -69,6 +69,13 @@ export interface TowerInfo {
   event_rank_pct?: string;
   event_rank?: string;
   dungeon_depth?: number;
+  arena_floor?: number;
+  arena_best?: number;
+  arena_hp?: number;
+  arena_sr?: number;
+  arena_sr_cap?: number;
+  arena_max_floor?: number;
+  active_arena_floor?: number;
 }
 
 export interface Account {
@@ -270,7 +277,7 @@ export function getItemCategoryBucket(it: RewardItem): ItemCategoryTab {
   const cat = (it.category || '').toLowerCase();
   const n = (it.name || '').toLowerCase();
   if (cat === 'portal' || n.includes('portal')) return 'portals';
-  if (cat === 'relic' || n.includes('relic')) return 'relic';
+  if (cat === 'relic' || cat === 'charm' || n.includes('relic')) return 'relic';
   if (cat === 'skin') return 'skin';
   if (cat === 'key' || n.startsWith('key ') || n.includes('key (') || n.includes('dungeon key')) {
     return 'key';
@@ -293,7 +300,7 @@ export function getItemCategoryBucket(it: RewardItem): ItemCategoryTab {
   ) {
     return 'xp_food';
   }
-  if (cat === 'boost' || cat === 'gift' || cat === 'other') return 'other';
+  if (cat === 'boost' || cat === 'gift' || cat === 'arena' || cat === 'other') return 'other';
   if (cat === 'material') return 'material';
   return 'material';
 }

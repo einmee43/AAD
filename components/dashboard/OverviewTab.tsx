@@ -362,6 +362,18 @@ export default function OverviewTab({
                           <span className="font-bold text-cyan-200">{rem.toLocaleString()}</span>
                         </div>
                       )}
+                      {vis.currencies &&
+                        vis.curSet.has('candies') &&
+                        Number(cur['Stadium Candies'] ?? cur['HalloweenCandies'] ?? 0) > 0 && (
+                          <div className="rounded-lg bg-[var(--color-surface-inset)] px-2.5 py-1.5 flex items-center justify-between">
+                            <span className="text-zinc-400">Candies</span>
+                            <span className="font-bold text-fuchsia-200">
+                              {formatCompact(
+                                Number(cur['Stadium Candies'] ?? cur['HalloweenCandies'] ?? 0)
+                              )}
+                            </span>
+                          </div>
+                        )}
                       {vis.battlepass && bp && (
                         <div className="rounded-lg bg-[var(--color-surface-inset)] px-2.5 py-1.5 flex items-center justify-between">
                           <span className="text-zinc-400">BP</span>
@@ -458,6 +470,9 @@ export default function OverviewTab({
                     )}
                     {vis.currencies && vis.curSet.has('dawn') && (
                       <th className="py-3 px-3 font-semibold text-right">Dawn</th>
+                    )}
+                    {vis.currencies && vis.curSet.has('candies') && (
+                      <th className="py-3 px-3 font-semibold text-right">Candies</th>
                     )}
                     {vis.currencies && vis.curSet.has('reroll') && (
                       <th
@@ -609,6 +624,13 @@ export default function OverviewTab({
                             {Number(cur['Dawn Coins'] || 0).toLocaleString()}
                           </td>
                         )}
+                        {vis.currencies && vis.curSet.has('candies') && (
+                          <td className="py-3 px-3 text-right font-semibold text-fuchsia-200 tabular-nums">
+                            {formatCompact(
+                              Number(cur['Stadium Candies'] ?? cur['HalloweenCandies'] ?? 0)
+                            )}
+                          </td>
+                        )}
                         {vis.currencies && vis.curSet.has('reroll') && (
                           <td className="py-3 px-3 text-right font-bold text-purple-200 tabular-nums">
                             {rr.toLocaleString()}
@@ -653,8 +675,32 @@ export default function OverviewTab({
                                 Boolean(tw.event_name) ||
                                 evCleared > 0 ||
                                 Boolean(tw.active_event_floor);
+                              const hasArena =
+                                typeof tw.arena_floor === 'number' ||
+                                typeof tw.arena_best === 'number' ||
+                                Boolean(tw.active_arena_floor);
                               return (
                                 <div className="space-y-1">
+                                  {hasArena && (
+                                    <div className="flex items-center gap-1.5">
+                                      {tw.active_arena_floor ? (
+                                        <span className="px-2 py-0.5 rounded-lg border border-fuchsia-400/45 bg-fuchsia-500/20 text-[10px] font-bold text-fuchsia-200 animate-pulse tabular-nums">
+                                          ⚔️ Stadium {tw.active_arena_floor}
+                                        </span>
+                                      ) : (
+                                        <span className="px-2 py-0.5 rounded-lg border border-fuchsia-400/30 bg-fuchsia-500/10 text-[10px] font-bold text-fuchsia-200 tabular-nums">
+                                          Stadium {tw.arena_floor ?? tw.arena_best ?? 0}
+                                          {tw.arena_max_floor ? `/${tw.arena_max_floor}` : ''}
+                                        </span>
+                                      )}
+                                      {typeof tw.arena_sr === 'number' && (
+                                        <span className="text-[10px] text-cyan-300/90 font-semibold tabular-nums">
+                                          SR {tw.arena_sr}
+                                          {tw.arena_sr_cap ? `/${tw.arena_sr_cap}` : ''}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                   {(tw.active_room || tw.infinite_room) && (
                                     <div className="flex items-center gap-1.5">
                                       {tw.active_room ? (
