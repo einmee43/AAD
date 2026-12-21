@@ -42,7 +42,7 @@ if not httpRequest then
     return
 end
 
-local CLIENT_VERSION = "2.2.1"
+local CLIENT_VERSION = "2.2.2"
 local mySessionId = tostring(os.time()) .. "-" .. tostring(math.floor(os.clock() * 1000)) .. "-" .. tostring(math.random(100000, 999999))
 env.AA_TRACKER_SESSION_ID = mySessionId
 
@@ -416,53 +416,63 @@ local function readTowerGuiInfo()
         end
 
         -- Heaven's Stadium Daily Boost & Host Keys (UPD 21.6.0)
-        local survUi = pg:FindFirstChild("ArenaSurvivalLobbies")
-        local survToday = survUi and survUi:FindFirstChild("Holder") and survUi.Holder:FindFirstChild("Today")
-        if survToday then
-            local keysFrame = survToday:FindFirstChild("Keys")
-            local keysTitle = keysFrame and keysFrame:FindFirstChild("Title")
-            if keysTitle and keysTitle:IsA("TextLabel") then
-                local kt = tostring(keysTitle.Text or ""):gsub("<[^>]+>", "")
-                local kCur, kMax = kt:match("(%d+)%s*/%s*(%d+)")
-                if kCur and kMax then
-                    info.arena_keys = tonumber(kCur)
-                    info.arena_keys_max = tonumber(kMax)
+        -- Only read Lobby GUIs; Dungeon contains uninitialized template mockups ("Today:", "2 / 2 Host Keys")
+        if game.PlaceId == 8304191830 then
+            local survUi = pg:FindFirstChild("ArenaSurvivalLobbies")
+            local survToday = survUi and survUi:FindFirstChild("Holder") and survUi.Holder:FindFirstChild("Today")
+            local survTitle = survToday and survToday:FindFirstChild("Title")
+            local survInitialized = survTitle and survTitle:IsA("TextLabel")
+                and tostring(survTitle.Text or ""):lower():find("daily boost") ~= nil
+            if survToday and survInitialized then
+                local keysFrame = survToday:FindFirstChild("Keys")
+                local keysTitle = keysFrame and keysFrame:FindFirstChild("Title")
+                if keysTitle and keysTitle:IsA("TextLabel") then
+                    local kt = tostring(keysTitle.Text or ""):gsub("<[^>]+>", "")
+                    local kCur, kMax = kt:match("(%d+)%s*/%s*(%d+)")
+                    local kMaxNum = tonumber(kMax)
+                    if kCur and kMaxNum and kMaxNum >= 14 then
+                        info.arena_keys = tonumber(kCur)
+                        info.arena_keys_max = kMaxNum
+                    end
+                end
+                local keysSub = keysFrame and keysFrame:FindFirstChild("Sub")
+                if keysSub and keysSub:IsA("TextLabel") then
+                    local ks = tostring(keysSub.Text or ""):gsub("<[^>]+>", "")
+                    local rate = ks:match("%+(%d+)%s*/%s*day")
+                    if rate then info.arena_keys_rate = tonumber(rate) end
+                    if ks:lower():find("max rate") then info.arena_keys_max_rate = true end
+                end
+                local bonusFrame = survToday:FindFirstChild("Bonus")
+                local bCount = bonusFrame and bonusFrame:FindFirstChild("Count")
+                if bCount and bCount:IsA("TextLabel") then
+                    local bc = tostring(bCount.Text or ""):gsub("<[^>]+>", ""):match("^%s*(.-)%s*$")
+                    if bc ~= "" and bc:lower() ~= "placeholder" then
+                        info.arena_boost_label = bc
+                    end
+                end
+                local bCap = bonusFrame and bonusFrame:FindFirstChild("Caption")
+                if bCap and bCap:IsA("TextLabel") then
+                    local capLow = tostring(bCap.Text or ""):gsub("<[^>]+>", ""):lower()
+                    if capLow:find("used up") then
+                        info.arena_boost_used = true
+                    elseif capLow:find("available") or capLow:find("ready") then
+                        info.arena_boost_used = false
+                    end
                 end
             end
-            local keysSub = keysFrame and keysFrame:FindFirstChild("Sub")
-            if keysSub and keysSub:IsA("TextLabel") then
-                local ks = tostring(keysSub.Text or ""):gsub("<[^>]+>", "")
-                local rate = ks:match("%+(%d+)%s*/%s*day")
-                if rate then info.arena_keys_rate = tonumber(rate) end
-                if ks:lower():find("max rate") then info.arena_keys_max_rate = true end
-            end
-            local bonusFrame = survToday:FindFirstChild("Bonus")
-            local bCount = bonusFrame and bonusFrame:FindFirstChild("Count")
-            if bCount and bCount:IsA("TextLabel") then
-                local bc = tostring(bCount.Text or ""):gsub("<[^>]+>", ""):match("^%s*(.-)%s*$")
-                if bc ~= "" and bc:lower() ~= "placeholder" then
-                    info.arena_boost_label = bc
-                end
-            end
-            local bCap = bonusFrame and bonusFrame:FindFirstChild("Caption")
-            if bCap and bCap:IsA("TextLabel") then
-                local capLow = tostring(bCap.Text or ""):gsub("<[^>]+>", ""):lower()
-                if capLow:find("used up") then
-                    info.arena_boost_used = true
-                elseif capLow:find("available") or capLow:find("ready") or capLow:find("left") then
-                    info.arena_boost_used = false
-                end
-            end
-        end
 
-        if info.arena_boost_used == nil then
-            local mainArena = pg:FindFirstChild("ArenaMain")
-            local mainToday = mainArena and mainArena:FindFirstChild("Holder") and mainArena.Holder:FindFirstChild("Today")
-            local bCap = mainToday and mainToday:FindFirstChild("Bonus") and mainToday.Bonus:FindFirstChild("Caption")
-            if bCap and bCap:IsA("TextLabel") then
-                local capLow = tostring(bCap.Text or ""):gsub("<[^>]+>", ""):lower()
-                if capLow:find("used up") then
-                    info.arena_boost_used = true
+            if info.arena_boost_used == nil then
+                local mainArena = pg:FindFirstChild("ArenaMain")
+                local mainToday = mainArena and mainArena:FindFirstChild("Holder") and mainArena.Holder:FindFirstChild("Today")
+                local mainTitle = mainToday and mainToday:FindFirstChild("Title")
+                local mainInit = mainTitle and mainTitle:IsA("TextLabel")
+                    and tostring(mainTitle.Text or ""):lower():find("daily boost") ~= nil
+                local bCap = mainInit and mainToday:FindFirstChild("Bonus") and mainToday.Bonus:FindFirstChild("Caption")
+                if bCap and bCap:IsA("TextLabel") then
+                    local capLow = tostring(bCap.Text or ""):gsub("<[^>]+>", ""):lower()
+                    if capLow:find("used up") then
+                        info.arena_boost_used = true
+                    end
                 end
             end
         end
@@ -1038,6 +1048,9 @@ local function scanGcFullInventoryIfDue(force)
             starRemSummary = { total = sLim + sReg, limited = sLim, regular = sReg }
         end
 
+        local gsSettings = getGameplaySettings()
+        local haCfg = type(gsSettings.HEAVENS_ARENA) == "table" and gsSettings.HEAVENS_ARENA or {}
+
         if type(profileTable) == "table" then
             local pg = tonumber(rawget(profileTable, "gem_amount"))
             local pgo = tonumber(rawget(profileTable, "gold_amount"))
@@ -1045,8 +1058,6 @@ local function scanGcFullInventoryIfDue(force)
             if pgo then profileCur["Gold"] = pgo end
             totalTraitRerollsVal = tonumber(rawget(profileTable, "total_trait_rerolls"))
             local resTbl = rawget(profileTable, "resources")
-            local gsSettings = getGameplaySettings()
-            local haCfg = type(gsSettings.HEAVENS_ARENA) == "table" and gsSettings.HEAVENS_ARENA or {}
             local candiesKey = (type(haCfg.candies_resource) == "string" and haCfg.candies_resource) or "HalloweenCandies"
             if type(resTbl) == "table" then
                 for rk, rv in pairs(resTbl) do
