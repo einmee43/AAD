@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import {
+  Candy,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -317,13 +318,9 @@ export default function ProfileSidebar({
 
         {vis.currencies && vis.curSet.has('candies') && stadiumCandies > 0 && (
           <div className="rounded-xl border border-fuchsia-500/35 bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
-            <img
-              src="/icons/stadium_candies.webp"
-              alt="Stadium Candies"
-              width={32}
-              height={32}
-              className="w-8 h-8 object-contain shrink-0"
-            />
+            <div className="w-8 h-8 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/35 flex items-center justify-center text-fuchsia-300 shrink-0">
+              <Candy className="w-4 h-4" />
+            </div>
             <div className="min-w-0">
               <div className="text-[11px] text-fuchsia-300/85">Stadium Candies</div>
               <div className="text-sm font-bold text-fuchsia-200 truncate tabular-nums">

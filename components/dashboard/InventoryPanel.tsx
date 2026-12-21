@@ -4,11 +4,13 @@ import { useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Bot,
+  Candy,
   Clock,
   Heart,
   Search,
   Shield,
   Sparkles,
+  Ticket,
   Waves,
   X,
 } from 'lucide-react';
@@ -18,6 +20,7 @@ import {
   CATEGORY_LABEL_TH,
   formatDuration,
   formatItemMods,
+  formatRewardDisplayName,
   getItemCategoryBucket,
   getItemIcon,
   getMapThumbnail,
@@ -898,7 +901,7 @@ export default function InventoryPanel({
                         {icon ? (
                           <img
                             src={icon}
-                            alt={item.name}
+                            alt={formatRewardDisplayName(item.name)}
                             width={64}
                             height={64}
                             loading="lazy"
@@ -908,13 +911,23 @@ export default function InventoryPanel({
                                 : 'rounded-xl object-contain'
                             }`}
                           />
+                        ) : item.name.toLowerCase().includes('cand') ? (
+                          <div className="w-14 h-14 rounded-2xl bg-fuchsia-500/15 border border-fuchsia-400/35 flex items-center justify-center text-fuchsia-300">
+                            <Candy className="w-8 h-8" />
+                          </div>
+                        ) : item.name.toLowerCase().includes('ticket') ? (
+                          <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-center text-amber-300">
+                            <Ticket className="w-8 h-8" />
+                          </div>
                         ) : (
                           <Sparkles className={`w-10 h-10 ${style.text}`} />
                         )}
                       </div>
 
                       <div>
-                        <div className="text-xs font-bold text-white truncate">{item.name}</div>
+                        <div className="text-xs font-bold text-white truncate">
+                          {formatRewardDisplayName(item.name)}
+                        </div>
                         <div className="flex items-center justify-between gap-2 mt-0.5 tabular-nums">
                           <span className={`text-[11px] font-medium ${style.text}`}>
                             {item.category === 'unit' ? 'Unit Drop' : style.label}

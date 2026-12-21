@@ -510,14 +510,29 @@ export function isJunkReward(nameOrItem: string | { name: string; category?: str
   return false;
 }
 
+const REWARD_DISPLAY_ALIAS: Record<string, string> = {
+  halloweencandies: 'Stadium Candies',
+  summerpearls: 'Summer Pearls',
+  aprilcoins: 'Dawn Coins',
+  holidaystars: 'Holiday Stars',
+  gemslegacy: 'Legacy Gems',
+};
+
+export function formatRewardDisplayName(name: string): string {
+  const trimmed = name.trim();
+  return REWARD_DISPLAY_ALIAS[trimmed.toLowerCase()] || trimmed;
+}
+
 export function getItemIcon(name: string): string | null {
   const n = name.trim().toLowerCase();
   if (localItemIconMap[n]) return localItemIconMap[n];
   const stripped = n.replace(/\s*\([^)]*\)\s*$/, '').trim();
   if (stripped && localItemIconMap[stripped]) return localItemIconMap[stripped];
-  if (n.includes('dawn')) return '/icons/dawn_coin.webp';
+  if (n.includes('dawn') || n.includes('aprilcoin')) return '/icons/dawn_coin.webp';
   if (n.includes('gem')) return '/icons/gems.webp';
-  if (n.includes('gold') || n.includes('coin') || n.includes('yen')) return '/icons/gold.png';
+  if (n.includes('gold') || n.includes('coin') || n.includes('yen') || n === 'money') {
+    return '/icons/gold.png';
+  }
   if (n.includes('pearl')) return '/icons/pearls.png';
   if (n.includes('perfect') && n.includes('cube')) return '/icons/perfect_stat_cube.png';
   if (n.includes('cube')) return '/icons/stat_cube.png';
@@ -526,6 +541,9 @@ export function getItemIcon(name: string): string | null {
     return '/icons/portal_secret.png';
   }
   if (n.includes('portal')) return '/icons/portal_mythic.png';
+  if (n === 'candies' || n === 'candy' || n === 'halloweencandies' || n === 'stadium candies') {
+    return null;
+  }
   for (const [k, url] of Object.entries(localItemIconMap)) {
     if (k.length >= 5 && (n.includes(k) || k.includes(n))) return url;
   }
