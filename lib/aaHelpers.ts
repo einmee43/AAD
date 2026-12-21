@@ -77,6 +77,13 @@ export interface TowerInfo {
   arena_sr_cap?: number;
   arena_max_floor?: number;
   active_arena_floor?: number;
+  arena_keys?: number;
+  arena_keys_max?: number;
+  arena_keys_rate?: number;
+  arena_keys_max_rate?: boolean;
+  arena_boost_used?: boolean;
+  arena_boost_label?: string;
+  arena_reset_at?: number;
 }
 
 export interface Account {
@@ -407,6 +414,18 @@ export function formatDuration(sec: number): string {
   if (h > 0) return m > 0 ? `${h} ชม. ${m} น.` : `${h} ชม.`;
   if (m > 0) return s > 0 ? `${m} น. ${s} วิ` : `${m} น.`;
   return `${s} วิ`;
+}
+
+export function formatResetCountdown(resetAtEpochSec?: number | null): string | null {
+  if (typeof resetAtEpochSec !== 'number' || !Number.isFinite(resetAtEpochSec) || resetAtEpochSec <= 0) {
+    return null;
+  }
+  const diffSec = Math.floor(resetAtEpochSec - Date.now() / 1000);
+  if (diffSec <= 0) return 'Resetting soon';
+  const h = Math.floor(diffSec / 3600);
+  const m = Math.floor((diffSec % 3600) / 60);
+  if (h > 0) return `Resets in ${h}h ${m}m`;
+  return `Resets in ${Math.max(1, m)}m`;
 }
 
 export function timeAgo(iso: string): string {

@@ -72,6 +72,13 @@ export const towerInfoSchema = z
     arena_sr_cap: z.number().finite().int().min(0).max(1_000_000).optional(),
     arena_max_floor: z.number().finite().int().min(0).max(1_000_000).optional(),
     active_arena_floor: z.number().finite().int().min(0).max(1_000_000).optional(),
+    arena_keys: z.number().finite().int().min(0).max(10_000).optional(),
+    arena_keys_max: z.number().finite().int().min(0).max(10_000).optional(),
+    arena_keys_rate: z.number().finite().int().min(0).max(10_000).optional(),
+    arena_keys_max_rate: z.boolean().optional(),
+    arena_boost_used: z.boolean().optional(),
+    arena_boost_label: z.string().max(64).optional(),
+    arena_reset_at: z.number().finite().int().min(0).max(4_000_000_000).optional(),
   })
   .strict();
 

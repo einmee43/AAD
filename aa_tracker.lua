@@ -42,7 +42,7 @@ if not httpRequest then
     return
 end
 
-local CLIENT_VERSION = "2.2.0"
+local CLIENT_VERSION = "2.2.1"
 local mySessionId = tostring(os.time()) .. "-" .. tostring(math.floor(os.clock() * 1000)) .. "-" .. tostring(math.random(100000, 999999))
 env.AA_TRACKER_SESSION_ID = mySessionId
 
@@ -411,6 +411,58 @@ local function readTowerGuiInfo()
                     if r ~= "" and r ~= "???" and rl ~= "placeholder" and not rl:find("^loading") then
                         info.event_rank = r
                     end
+                end
+            end
+        end
+
+        -- Heaven's Stadium Daily Boost & Host Keys (UPD 21.6.0)
+        local survUi = pg:FindFirstChild("ArenaSurvivalLobbies")
+        local survToday = survUi and survUi:FindFirstChild("Holder") and survUi.Holder:FindFirstChild("Today")
+        if survToday then
+            local keysFrame = survToday:FindFirstChild("Keys")
+            local keysTitle = keysFrame and keysFrame:FindFirstChild("Title")
+            if keysTitle and keysTitle:IsA("TextLabel") then
+                local kt = tostring(keysTitle.Text or ""):gsub("<[^>]+>", "")
+                local kCur, kMax = kt:match("(%d+)%s*/%s*(%d+)")
+                if kCur and kMax then
+                    info.arena_keys = tonumber(kCur)
+                    info.arena_keys_max = tonumber(kMax)
+                end
+            end
+            local keysSub = keysFrame and keysFrame:FindFirstChild("Sub")
+            if keysSub and keysSub:IsA("TextLabel") then
+                local ks = tostring(keysSub.Text or ""):gsub("<[^>]+>", "")
+                local rate = ks:match("%+(%d+)%s*/%s*day")
+                if rate then info.arena_keys_rate = tonumber(rate) end
+                if ks:lower():find("max rate") then info.arena_keys_max_rate = true end
+            end
+            local bonusFrame = survToday:FindFirstChild("Bonus")
+            local bCount = bonusFrame and bonusFrame:FindFirstChild("Count")
+            if bCount and bCount:IsA("TextLabel") then
+                local bc = tostring(bCount.Text or ""):gsub("<[^>]+>", ""):match("^%s*(.-)%s*$")
+                if bc ~= "" and bc:lower() ~= "placeholder" then
+                    info.arena_boost_label = bc
+                end
+            end
+            local bCap = bonusFrame and bonusFrame:FindFirstChild("Caption")
+            if bCap and bCap:IsA("TextLabel") then
+                local capLow = tostring(bCap.Text or ""):gsub("<[^>]+>", ""):lower()
+                if capLow:find("used up") then
+                    info.arena_boost_used = true
+                elseif capLow:find("available") or capLow:find("ready") or capLow:find("left") then
+                    info.arena_boost_used = false
+                end
+            end
+        end
+
+        if info.arena_boost_used == nil then
+            local mainArena = pg:FindFirstChild("ArenaMain")
+            local mainToday = mainArena and mainArena:FindFirstChild("Holder") and mainArena.Holder:FindFirstChild("Today")
+            local bCap = mainToday and mainToday:FindFirstChild("Bonus") and mainToday.Bonus:FindFirstChild("Caption")
+            if bCap and bCap:IsA("TextLabel") then
+                local capLow = tostring(bCap.Text or ""):gsub("<[^>]+>", ""):lower()
+                if capLow:find("used up") then
+                    info.arena_boost_used = true
                 end
             end
         end
@@ -1210,8 +1262,13 @@ local function scanGcFullInventoryIfDue(force)
         local dungeonDepth = nil
 
         local arenaFloor, arenaBest, arenaHp, arenaMaxHp, arenaSr = nil, nil, nil, nil, nil
+        local arenaKeys, arenaKeysMax, arenaKeysRate, arenaKeysMaxRate = nil, nil, nil, nil
+        local arenaBoostUsed, arenaBoostLabel, arenaResetAt = nil, nil, nil
         local arenaSrCap = tonumber(haCfg and haCfg.star_remnant_daily_cap) or nil
         local arenaMaxFloor = tonumber(haCfg and haCfg.max_floor) or nil
+
+        local osNow = os.time()
+        local osDay = math.floor(osNow / 86400)
 
         if profileTable then
             local ha = rawget(profileTable, "_heavens_arena")
@@ -1219,11 +1276,54 @@ local function scanGcFullInventoryIfDue(force)
                 arenaFloor = tonumber(rawget(ha, "f"))
                 arenaBest = tonumber(rawget(ha, "b"))
                 arenaHp = tonumber(rawget(ha, "hp"))
+                local rdVal = tonumber(rawget(ha, "rd"))
                 arenaSr = tonumber(rawget(ha, "sr"))
+                if rdVal and rdVal < osDay then
+                    arenaSr = 0
+                end
                 local mLvl = tonumber(rawget(ha, "m")) or 0
                 local baseHp = tonumber(haCfg and haCfg.base_hp) or 100
                 local hpPerLvl = tonumber(haCfg and haCfg.max_health_per_level) or 10
                 arenaMaxHp = baseHp + mLvl * hpPerLvl
+
+                -- Daily reset is UTC midnight (matches ArenaSurvivalLobbies.Holder.Today.Resets)
+                arenaResetAt = (osDay + 1) * 86400
+
+                -- Daily Boost status (prefer live GUI caption, fallback to profile day stamp)
+                if guiTower.arena_boost_used ~= nil then
+                    arenaBoostUsed = guiTower.arena_boost_used
+                else
+                    local dVal = tonumber(rawget(ha, "d"))
+                    if dVal then arenaBoostUsed = (dVal >= osDay) end
+                end
+                arenaBoostLabel = guiTower.arena_boost_label or "x3 Candies & Odds"
+
+                -- Host Keys & daily rate (prefer live Survival Lobby GUI when present)
+                arenaKeys = guiTower.arena_keys ~= nil and guiTower.arena_keys or tonumber(rawget(ha, "k"))
+                arenaKeysMax = guiTower.arena_keys_max or tonumber(haCfg and haCfg.survival_key_bank) or 56
+                arenaKeysRate = guiTower.arena_keys_rate
+                arenaKeysMaxRate = guiTower.arena_keys_max_rate
+
+                if (not arenaKeysRate) and type(haCfg) == "table" and type(haCfg.survival_key_tiers) == "table" and arenaBest then
+                    local bestRate = nil
+                    local maxTierRate = 0
+                    for _, tier in pairs(haCfg.survival_key_tiers) do
+                        if type(tier) == "table" then
+                            local fromF = tonumber(rawget(tier, "from")) or 0
+                            local tKeys = tonumber(rawget(tier, "keys")) or 0
+                            if tKeys > maxTierRate then maxTierRate = tKeys end
+                            if arenaBest >= fromF and (not bestRate or tKeys > bestRate) then
+                                bestRate = tKeys
+                            end
+                        end
+                    end
+                    if bestRate then
+                        arenaKeysRate = bestRate
+                        if maxTierRate > 0 then
+                            arenaKeysMaxRate = (bestRate >= maxTierRate)
+                        end
+                    end
+                end
             end
 
             local ld = rawget(profileTable, "level_data")
@@ -1280,6 +1380,13 @@ local function scanGcFullInventoryIfDue(force)
                 arena_sr = arenaSr,
                 arena_sr_cap = arenaSrCap,
                 arena_max_floor = arenaMaxFloor,
+                arena_keys = arenaKeys,
+                arena_keys_max = arenaKeysMax,
+                arena_keys_rate = arenaKeysRate,
+                arena_keys_max_rate = arenaKeysMaxRate,
+                arena_boost_used = arenaBoostUsed,
+                arena_boost_label = arenaBoostLabel,
+                arena_reset_at = arenaResetAt,
             }
         end
 

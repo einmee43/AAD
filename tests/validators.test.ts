@@ -175,6 +175,35 @@ describe('sanitizeIncomingCurrencies', () => {
     });
   });
 
+  it('accepts Heaven\'s Stadium Daily Boost and Host Keys fields in _tower', () => {
+    const { tower } = sanitizeIncomingCurrencies({
+      _tower: {
+        arena_floor: 200,
+        arena_best: 200,
+        arena_hp: 690,
+        arena_max_hp: 690,
+        arena_sr: 25,
+        arena_sr_cap: 25,
+        arena_keys: 40,
+        arena_keys_max: 56,
+        arena_keys_rate: 28,
+        arena_keys_max_rate: true,
+        arena_boost_used: true,
+        arena_boost_label: 'x3 Candies & Odds',
+        arena_reset_at: 1797897600,
+      },
+    });
+    expect(tower).toMatchObject({
+      arena_keys: 40,
+      arena_keys_max: 56,
+      arena_keys_rate: 28,
+      arena_keys_max_rate: true,
+      arena_boost_used: true,
+      arena_boost_label: 'x3 Candies & Odds',
+      arena_reset_at: 1797897600,
+    });
+  });
+
   it('ignores malformed _tower payloads', () => {
     const { tower } = sanitizeIncomingCurrencies({
       gems: 100,

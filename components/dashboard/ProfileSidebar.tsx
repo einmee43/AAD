@@ -9,6 +9,7 @@ import {
   Clock,
   Crown,
   Flame,
+  KeyRound,
   Layers,
   Swords,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ import StatusPill from '@/components/ui/StatusPill';
 import {
   formatCompact,
   formatDuration,
+  formatResetCountdown,
   timeAgo,
   type Account,
   type BattlePassInfo,
@@ -133,6 +135,13 @@ export default function ProfileSidebar({
     typeof activeTower?.arena_sr === 'number'
       ? Math.max(0, arenaSrCap - activeTower.arena_sr)
       : null;
+  const arenaHasDailyBoost =
+    typeof activeTower?.arena_keys === 'number' ||
+    typeof activeTower?.arena_boost_used === 'boolean' ||
+    typeof activeTower?.arena_reset_at === 'number';
+  const arenaResetText = formatResetCountdown(activeTower?.arena_reset_at);
+  const arenaKeysMax = activeTower?.arena_keys_max ?? 56;
+  const arenaBoostLabel = activeTower?.arena_boost_label || 'x3 Candies & Odds';
 
   return (
     <section
@@ -623,13 +632,61 @@ export default function ProfileSidebar({
               )}
               {arenaSrLeft !== null && (
                 <span className="text-zinc-400">
-                  • Daily Boost:{' '}
+                  • Remnants:{' '}
                   <strong className={arenaSrLeft > 0 ? 'text-cyan-300' : 'text-zinc-300'}>
-                    {arenaSrLeft}/{arenaSrCap} Remnants left
+                    {arenaSrLeft}/{arenaSrCap} left
                   </strong>
                 </span>
               )}
             </div>
+
+            {arenaHasDailyBoost && (
+              <div className="mt-2.5 rounded-lg border border-fuchsia-400/20 bg-[var(--color-surface-inset)] p-2.5">
+                <div className="flex items-center justify-between gap-2 text-[10px]">
+                  <span className="inline-flex items-center gap-1 font-bold text-amber-300">
+                    <Flame className="w-3 h-3 text-amber-300" />
+                    Daily Boost
+                  </span>
+                  {arenaResetText && (
+                    <span className="text-zinc-400 font-medium tabular-nums">{arenaResetText}</span>
+                  )}
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="rounded-md bg-[var(--color-surface-2)]/70 border border-white/5 px-2 py-1.5 min-w-0">
+                    <div className="font-bold text-fuchsia-200 truncate">{arenaBoostLabel}</div>
+                    <div
+                      className={`text-[10px] font-medium truncate ${
+                        activeTower?.arena_boost_used === false
+                          ? 'text-emerald-300'
+                          : activeTower?.arena_boost_used === true
+                          ? 'text-zinc-400'
+                          : 'text-zinc-500'
+                      }`}
+                    >
+                      {activeTower?.arena_boost_used === false
+                        ? 'Available today'
+                        : activeTower?.arena_boost_used === true
+                        ? 'Used up for today'
+                        : 'Daily bonus'}
+                    </div>
+                  </div>
+                  <div className="rounded-md bg-[var(--color-surface-2)]/70 border border-white/5 px-2 py-1.5 min-w-0">
+                    <div className="inline-flex items-center gap-1 font-bold text-amber-200 tabular-nums truncate">
+                      <KeyRound className="w-3 h-3 shrink-0 text-amber-300" />
+                      {typeof activeTower?.arena_keys === 'number'
+                        ? `${activeTower.arena_keys}/${arenaKeysMax} Keys`
+                        : `--/${arenaKeysMax} Keys`}
+                    </div>
+                    {typeof activeTower?.arena_keys_rate === 'number' && (
+                      <div className="text-[10px] text-zinc-400 font-medium truncate tabular-nums">
+                        +{activeTower.arena_keys_rate}/day
+                        {activeTower.arena_keys_max_rate ? ' (Max rate)' : ''}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

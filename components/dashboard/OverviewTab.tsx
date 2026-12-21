@@ -699,6 +699,11 @@ export default function OverviewTab({
                                           {tw.arena_sr_cap ?? 25} left
                                         </span>
                                       )}
+                                      {typeof tw.arena_keys === 'number' && (
+                                        <span className="text-[10px] text-amber-300/90 font-semibold tabular-nums">
+                                          • {tw.arena_keys}/{tw.arena_keys_max ?? 56} Keys
+                                        </span>
+                                      )}
                                     </div>
                                   )}
                                   {(tw.active_room || tw.infinite_room) && (
