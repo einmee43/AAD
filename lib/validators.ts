@@ -75,8 +75,31 @@ export const towerInfoSchema = z
   })
   .strict();
 
+export const battlePassTierSchema = z.object({
+  tier: z.number().finite().int().min(0).max(10_000),
+  xp_req: z.number().finite().min(0).max(1_000_000_000),
+  normal: z.string().max(256).nullable().optional(),
+  premium: z.string().max(256).nullable().optional(),
+  n_claimed: z.boolean().optional(),
+  p_claimed: z.boolean().optional(),
+});
+
+export const battlePassSeasonSchema = z.object({
+  id: z.string().max(128),
+  name: z.string().max(128),
+  xp: z.number().finite().min(0).max(1_000_000_000),
+  has_premium: z.boolean().optional(),
+  normal_claimed: z.number().finite().int().min(0).max(10_000).optional(),
+  premium_claimed: z.number().finite().int().min(0).max(10_000).optional(),
+});
+
 export const battlePassSchema = z
   .object({
+    season_id: z.string().max(128).optional(),
+    season_name: z.string().max(128).optional(),
+    has_premium: z.boolean().optional(),
+    normal_claimed: z.number().finite().int().min(0).max(10_000).optional(),
+    premium_claimed: z.number().finite().int().min(0).max(10_000).optional(),
     level: z.number().finite().min(0).max(10_000).optional(),
     tier: z.number().finite().min(0).max(10_000).optional(),
     xp: z.number().finite().min(0).max(1_000_000_000).optional(),
@@ -86,8 +109,10 @@ export const battlePassSchema = z
     name: z.string().max(128).optional(),
     premium: z.boolean().optional(),
     claimed: z.number().finite().min(0).max(10_000).optional(),
+    tiers: z.array(battlePassTierSchema).max(200).optional(),
+    seasons: z.array(battlePassSeasonSchema).max(100).optional(),
   })
-  .catchall(z.union([z.string().max(128), z.number().finite(), z.boolean(), z.null()]));
+  .strict();
 
 export const rewardItemSchema = z.object({
   name: z.string().trim().min(1).max(128),

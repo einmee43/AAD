@@ -132,6 +132,49 @@ describe('sanitizeIncomingCurrencies', () => {
     expect('_tower' in currencies).toBe(false);
   });
 
+  it('accepts full _battlepass payloads including tiers and seasons arrays', () => {
+    const { currencies } = sanitizeIncomingCurrencies({
+      _battlepass: {
+        season_id: 'sniper_december',
+        season_name: 'Sniper December',
+        xp: 31250,
+        has_premium: false,
+        level: 40,
+        max_level: 50,
+        normal_claimed: 40,
+        premium_claimed: 0,
+        tiers: [
+          {
+            tier: 1,
+            xp_req: 500,
+            normal: 'Gems x150',
+            premium: null,
+            n_claimed: true,
+            p_claimed: false,
+          },
+        ],
+        seasons: [
+          {
+            id: 'sniper_december',
+            name: 'Sniper December',
+            xp: 31250,
+            has_premium: false,
+            normal_claimed: 40,
+            premium_claimed: 0,
+          },
+        ],
+      },
+    });
+    expect(currencies._battlepass).toMatchObject({
+      season_id: 'sniper_december',
+      season_name: 'Sniper December',
+      xp: 31250,
+      has_premium: false,
+      level: 40,
+      max_level: 50,
+    });
+  });
+
   it('ignores malformed _tower payloads', () => {
     const { tower } = sanitizeIncomingCurrencies({
       gems: 100,
