@@ -163,7 +163,54 @@ export default function InventoryPanel({
 }: InventoryPanelProps) {
   const [unitSort, setUnitSort] = useState<UnitSortKey>('rarity');
   const [itemSort, setItemSort] = useState<ItemSortKey>('amount');
+  const [lootCategory, setLootCategory] = useState<'all' | 'currency' | 'item' | 'unit'>('all');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const classifyLootBucket = (item: {
+    name: string;
+    category?: string;
+  }): 'currency' | 'item' | 'unit' => {
+    if (item.category === 'unit') return 'unit';
+    if (item.category === 'currency') return 'currency';
+    const low = item.name.toLowerCase();
+    if (
+      low === 'gems' ||
+      low === 'gold' ||
+      low === 'money' ||
+      low === 'jewels' ||
+      low === 'candies' ||
+      low.includes('summer pearl') ||
+      low.includes('stadium cand') ||
+      low.includes('halloween cand') ||
+      low.includes('dawn coin') ||
+      low.includes('april coin') ||
+      low.includes('holiday star')
+    ) {
+      return 'currency';
+    }
+    return 'item';
+  };
+
+  const getLootCategoryLabel = (item: { name: string; category?: string }): string => {
+    if (item.category === 'unit') return 'ยูนิต';
+    if (item.category === 'portal' || item.name.toLowerCase().includes('portal')) return 'Portal';
+    if (item.category === 'relic') return 'เรลิก';
+    if (classifyLootBucket(item) === 'currency') return 'สกุลเงิน';
+    return 'ไอเทม';
+  };
+
+  const lootCategoryCounts = useMemo(() => {
+    const counts = { all: activeBotRunStats.sortedLoot.length, currency: 0, item: 0, unit: 0 };
+    for (const it of activeBotRunStats.sortedLoot) {
+      counts[classifyLootBucket(it)] += 1;
+    }
+    return counts;
+  }, [activeBotRunStats.sortedLoot]);
+
+  const displayedLoot = useMemo(() => {
+    if (lootCategory === 'all') return activeBotRunStats.sortedLoot;
+    return activeBotRunStats.sortedLoot.filter((it) => classifyLootBucket(it) === lootCategory);
+  }, [activeBotRunStats.sortedLoot, lootCategory]);
 
   const isBagTab =
     inventoryTab !== 'gained' && inventoryTab !== 'units' && inventoryTab !== 'team';
@@ -796,6 +843,35 @@ export default function InventoryPanel({
             </div>
           )}
 
+          {inventoryTab === 'gained' && activeBotRunStats.sortedLoot.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-white/5" role="group" aria-label="หมวดหมู่ของที่ได้">
+              {(
+                [
+                  { id: 'all', label: `ทั้งหมด (${lootCategoryCounts.all})` },
+                  { id: 'currency', label: `สกุลเงิน (${lootCategoryCounts.currency})` },
+                  { id: 'item', label: `ไอเทม/Portal (${lootCategoryCounts.item})` },
+                  { id: 'unit', label: `ยูนิต (${lootCategoryCounts.unit})` },
+                ] as const
+              )
+                .filter((cat) => cat.id === 'all' || lootCategoryCounts[cat.id] > 0)
+                .map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={lootCategory === cat.id}
+                    onClick={() => setLootCategory(cat.id)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer tabular-nums ${
+                      lootCategory === cat.id
+                        ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50'
+                        : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+            </div>
+          )}
+
           {inventoryTab !== 'team' && (
             <div
               className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-white/5"
@@ -870,12 +946,12 @@ export default function InventoryPanel({
       >
         {allowedInventoryTabs.length > 0 &&
           (inventoryTab === 'gained' ? (
-            activeBotRunStats.sortedLoot.length > 0 ? (
+            displayedLoot.length > 0 ? (
               <div
-                key={`gained-${lootScope}-${lootViewMode}-${rarityFilter}-${hours}-${activeAccount.id}`}
+                key={`gained-${lootScope}-${lootViewMode}-${lootCategory}-${rarityFilter}-${hours}-${activeAccount.id}`}
                 className="grid grid-cols-2 sm:grid-cols-3 gap-3.5"
               >
-                {activeBotRunStats.sortedLoot.map((item, idx) => {
+                {displayedLoot.map((item, idx) => {
                   const style = getRarityStyle(item.rarity, item.name);
                   const icon = getRewardIcon(item);
                   const denom = Math.max(1, activeBotRunStats.denominator || 1);
@@ -929,8 +1005,8 @@ export default function InventoryPanel({
                           {formatRewardDisplayName(item.name)}
                         </div>
                         <div className="flex items-center justify-between gap-2 mt-0.5 tabular-nums">
-                          <span className={`text-[11px] font-medium ${style.text}`}>
-                            {item.category === 'unit' ? 'Unit Drop' : style.label}
+                          <span className={`text-[11px] font-medium ${style.text} truncate`}>
+                            {getLootCategoryLabel(item)} · {style.label}
                           </span>
                           <span className="text-[10px] text-zinc-300/90 font-medium">
                             {lootViewMode === 'latest'

@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import KageBackdrop from '@/components/KageBackdrop';
 import { ALL_SHARE_CURRENCIES, type ShareCurrencyKey } from '@/lib/shareConfig';
 import {
+  formatRewardDisplayName,
   getItemCategoryBucket,
   getItemIcon,
   getRarityStyle,
@@ -491,10 +492,11 @@ export default function DashboardClient({
         if (isJunkReward(r)) continue;
         const amt = Number(r.amount) || 0;
         if (amt <= 0) continue;
-        const key = r.name.toLowerCase();
+        const displayName = formatRewardDisplayName(r.name);
+        const key = displayName.toLowerCase();
         if (!mapTotals[key]) {
           mapTotals[key] = {
-            name: r.name,
+            name: displayName,
             amount: 0,
             runsWithDrop: 0,
             category: r.category,
@@ -538,10 +540,11 @@ export default function DashboardClient({
         if (isJunkReward(r)) continue;
         const amt = Number(r.amount) || 0;
         if (amt <= 0) continue;
-        const key = r.name.toLowerCase();
+        const displayName = formatRewardDisplayName(r.name);
+        const key = displayName.toLowerCase();
         if (!map[key]) {
           map[key] = {
-            name: r.name,
+            name: displayName,
             amount: 0,
             runsWithDrop: 0,
             category: r.category,

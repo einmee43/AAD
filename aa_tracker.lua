@@ -42,7 +42,7 @@ if not httpRequest then
     return
 end
 
-local CLIENT_VERSION = "2.2.2"
+local CLIENT_VERSION = "2.2.3"
 local mySessionId = tostring(os.time()) .. "-" .. tostring(math.floor(os.clock() * 1000)) .. "-" .. tostring(math.random(100000, 999999))
 env.AA_TRACKER_SESSION_ID = mySessionId
 
@@ -1804,6 +1804,14 @@ local function takeInventorySnapshot(forceGc)
 end
 
 -- Shared helper: diff two snapshots into cleaned rewards array + seen names map
+-- Includes baseline completeness guards so partial GC scans never dump inventory into run_logs
+local function countMapKeys(tbl)
+    if type(tbl) ~= "table" then return 0 end
+    local n = 0
+    for _ in pairs(tbl) do n = n + 1 end
+    return n
+end
+
 local function computeSnapshotRewards(beforeSnap, afterSnap)
     local rewards = {}
     local seenRewardNames = {}
@@ -1817,13 +1825,16 @@ local function computeSnapshotRewards(beforeSnap, afterSnap)
                 local baseVal = beforeSnap.currencies and beforeSnap.currencies[k]
                 if baseVal ~= nil then
                     local diff = endVal - baseVal
-                    if diff > 0 then
-                        seenRewardNames[k:lower()] = true
+                    local kLow = k:lower()
+                    local isHugeInitialJump = (baseVal == 0 and endVal >= 50000)
+                        or (baseVal == 0 and not kLow:find("ticket") and not kLow:find("cand") and endVal >= 10000)
+                    if diff > 0 and not isHugeInitialJump then
+                        seenRewardNames[kLow] = true
                         table.insert(rewards, {
                             name = k,
                             amount = diff,
                             category = "currency",
-                            rarity = k:lower():find("dawn") and "Mythic" or "common"
+                            rarity = kLow:find("dawn") and "Mythic" or "common"
                         })
                     end
                 end
@@ -1833,7 +1844,7 @@ local function computeSnapshotRewards(beforeSnap, afterSnap)
 
     if beforeSnap.traitRerolls ~= nil and afterSnap.traitRerolls ~= nil then
         local rrDiff = afterSnap.traitRerolls - beforeSnap.traitRerolls
-        if rrDiff > 0 then
+        if rrDiff > 0 and rrDiff < 500 then
             seenRewardNames["trait reroll"] = true
             table.insert(rewards, {
                 name = "Trait Reroll",
@@ -1845,34 +1856,72 @@ local function computeSnapshotRewards(beforeSnap, afterSnap)
     end
 
     if beforeSnap.hasItems and afterSnap.hasItems then
-        for dispName, info in pairs(afterSnap.itemsByName or {}) do
-            local baseAmt = (beforeSnap.itemsByName and beforeSnap.itemsByName[dispName] and beforeSnap.itemsByName[dispName].amount) or 0
-            local diff = info.amount - baseAmt
-            local low = dispName:lower()
-            if diff > 0 and not seenRewardNames[low] and not low:find("dawn coin") then
-                seenRewardNames[low] = true
-                table.insert(rewards, {
-                    name = dispName,
-                    amount = diff,
-                    category = info.category,
-                    rarity = info.rarity
-                })
+        local beforeCount = countMapKeys(beforeSnap.itemsByName)
+        local afterCount = countMapKeys(afterSnap.itemsByName)
+        local itemsCompleteRatio = (afterCount < 10) or (beforeCount >= afterCount * 0.65)
+        if itemsCompleteRatio then
+            local candItems = {}
+            for dispName, info in pairs(afterSnap.itemsByName or {}) do
+                local baseAmt = (beforeSnap.itemsByName and beforeSnap.itemsByName[dispName] and beforeSnap.itemsByName[dispName].amount) or 0
+                local diff = info.amount - baseAmt
+                local low = dispName:lower()
+                local isCurrencyLikeJump = (baseAmt == 0 and diff >= 10000
+                    and (low:find("pearl") or low:find("cand") or low:find("dawn coin") or low:find("holiday star")))
+                local isPortalDump = (baseAmt == 0 and info.category == "portal" and diff >= 5)
+                if diff > 0 and not seenRewardNames[low] and not low:find("dawn coin") and not isCurrencyLikeJump and not isPortalDump then
+                    table.insert(candItems, {
+                        name = dispName,
+                        amount = diff,
+                        category = info.category,
+                        rarity = info.rarity,
+                        low = low,
+                    })
+                end
+            end
+            if #candItems <= 15 then
+                for _, c in ipairs(candItems) do
+                    seenRewardNames[c.low] = true
+                    table.insert(rewards, {
+                        name = c.name,
+                        amount = c.amount,
+                        category = c.category,
+                        rarity = c.rarity
+                    })
+                end
             end
         end
     end
 
     if beforeSnap.hasUnits and afterSnap.hasUnits then
-        for uName, info in pairs(afterSnap.unitsByName or {}) do
-            local baseAmt = (beforeSnap.unitsByName and beforeSnap.unitsByName[uName] and beforeSnap.unitsByName[uName].amount) or 0
-            local diff = info.amount - baseAmt
-            if diff > 0 and not seenRewardNames[uName:lower()] then
-                seenRewardNames[uName:lower()] = true
-                table.insert(rewards, {
-                    name = uName,
-                    amount = diff,
-                    category = "unit",
-                    rarity = info.rarity
-                })
+        local beforeUCount = countMapKeys(beforeSnap.unitsByName)
+        local afterUCount = countMapKeys(afterSnap.unitsByName)
+        local unitsCompleteRatio = (afterUCount < 10) or (beforeUCount >= afterUCount * 0.65)
+        if unitsCompleteRatio then
+            local candUnits = {}
+            for uName, info in pairs(afterSnap.unitsByName or {}) do
+                local baseAmt = (beforeSnap.unitsByName and beforeSnap.unitsByName[uName] and beforeSnap.unitsByName[uName].amount) or 0
+                local diff = info.amount - baseAmt
+                local low = uName:lower()
+                if diff > 0 and not seenRewardNames[low] and not (baseAmt == 0 and diff >= 5) then
+                    table.insert(candUnits, {
+                        name = uName,
+                        amount = diff,
+                        category = "unit",
+                        rarity = info.rarity,
+                        low = low,
+                    })
+                end
+            end
+            if #candUnits <= 15 then
+                for _, c in ipairs(candUnits) do
+                    seenRewardNames[c.low] = true
+                    table.insert(rewards, {
+                        name = c.name,
+                        amount = c.amount,
+                        category = "unit",
+                        rarity = c.rarity
+                    })
+                end
             end
         end
     end
