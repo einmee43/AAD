@@ -380,7 +380,10 @@ local function readTowerGuiInfo()
             local evWorld = evStats and evStats:FindFirstChild("World")
             if evWorld and evWorld:IsA("TextLabel") then
                 local ew = tostring(evWorld.Text or ""):gsub("<[^>]+>", ""):match("^%s*(.-)%s*$")
-                if ew ~= "" and ew ~= "???" then info.event_world = ew end
+                local ewl = ew:lower()
+                if ew ~= "" and ew ~= "???" and ewl ~= "placeholder" and not ewl:find("^loading") then
+                    info.event_world = ew
+                end
             end
 
             local evLb = evUi:FindFirstChild("InfiniteLeaderboard")
@@ -396,12 +399,18 @@ local function readTowerGuiInfo()
                 local erp = evFrame:FindFirstChild("Ranking") and evFrame.Ranking:FindFirstChild("V")
                 if erp and erp:IsA("TextLabel") then
                     local p = tostring(erp.Text or ""):gsub("<[^>]+>", ""):match("^%s*(.-)%s*$")
-                    if p ~= "" and p ~= "???" then info.event_rank_pct = p end
+                    local pl = p:lower()
+                    if p ~= "" and p ~= "???" and pl ~= "placeholder" and not pl:find("^loading") then
+                        info.event_rank_pct = p
+                    end
                 end
                 local ert = evFrame:FindFirstChild("RankTitle") and evFrame.RankTitle:FindFirstChild("V")
                 if ert and ert:IsA("TextLabel") then
                     local r = tostring(ert.Text or ""):gsub("<[^>]+>", ""):match("^%s*(.-)%s*$")
-                    if r ~= "" and r ~= "???" then info.event_rank = r end
+                    local rl = r:lower()
+                    if r ~= "" and r ~= "???" and rl ~= "placeholder" and not rl:find("^loading") then
+                        info.event_rank = r
+                    end
                 end
             end
         end
@@ -1200,7 +1209,7 @@ local function scanGcFullInventoryIfDue(force)
         local eventFloors = nil
         local dungeonDepth = nil
 
-        local arenaFloor, arenaBest, arenaHp, arenaSr = nil, nil, nil, nil
+        local arenaFloor, arenaBest, arenaHp, arenaMaxHp, arenaSr = nil, nil, nil, nil, nil
         local arenaSrCap = tonumber(haCfg and haCfg.star_remnant_daily_cap) or nil
         local arenaMaxFloor = tonumber(haCfg and haCfg.max_floor) or nil
 
@@ -1211,6 +1220,10 @@ local function scanGcFullInventoryIfDue(force)
                 arenaBest = tonumber(rawget(ha, "b"))
                 arenaHp = tonumber(rawget(ha, "hp"))
                 arenaSr = tonumber(rawget(ha, "sr"))
+                local mLvl = tonumber(rawget(ha, "m")) or 0
+                local baseHp = tonumber(haCfg and haCfg.base_hp) or 100
+                local hpPerLvl = tonumber(haCfg and haCfg.max_health_per_level) or 10
+                arenaMaxHp = baseHp + mLvl * hpPerLvl
             end
 
             local ld = rawget(profileTable, "level_data")
@@ -1263,6 +1276,7 @@ local function scanGcFullInventoryIfDue(force)
                 arena_floor = arenaFloor,
                 arena_best = arenaBest,
                 arena_hp = arenaHp,
+                arena_max_hp = arenaMaxHp,
                 arena_sr = arenaSr,
                 arena_sr_cap = arenaSrCap,
                 arena_max_floor = arenaMaxFloor,

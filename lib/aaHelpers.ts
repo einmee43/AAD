@@ -72,6 +72,7 @@ export interface TowerInfo {
   arena_floor?: number;
   arena_best?: number;
   arena_hp?: number;
+  arena_max_hp?: number;
   arena_sr?: number;
   arena_sr_cap?: number;
   arena_max_floor?: number;

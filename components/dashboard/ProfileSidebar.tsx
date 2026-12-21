@@ -111,6 +111,28 @@ export default function ProfileSidebar({
     typeof activeTower?.arena_floor === 'number' ||
     typeof activeTower?.arena_best === 'number' ||
     Boolean(activeTower?.active_arena_floor);
+  const isJunkTowerText = (val?: string | null) => {
+    if (!val) return true;
+    const low = val.trim().toLowerCase();
+    return low === '' || low === '???' || low === 'placeholder' || low.startsWith('loading');
+  };
+  const cleanEventWorld = !isJunkTowerText(activeTower?.event_world)
+    ? activeTower?.event_world
+    : null;
+  const cleanEventRankPct = !isJunkTowerText(activeTower?.event_rank_pct)
+    ? activeTower?.event_rank_pct
+    : null;
+  const cleanEventRank = !isJunkTowerText(activeTower?.event_rank)
+    ? activeTower?.event_rank
+    : null;
+  const arenaFloorDisplay = activeTower?.arena_floor ?? activeTower?.arena_best ?? 0;
+  const arenaMaxFloor = activeTower?.arena_max_floor ?? 200;
+  const arenaClearedMax = arenaFloorDisplay >= arenaMaxFloor;
+  const arenaSrCap = activeTower?.arena_sr_cap ?? 25;
+  const arenaSrLeft =
+    typeof activeTower?.arena_sr === 'number'
+      ? Math.max(0, arenaSrCap - activeTower.arena_sr)
+      : null;
 
   return (
     <section
@@ -522,9 +544,9 @@ export default function ProfileSidebar({
                 <span className="text-[11px] font-semibold text-zinc-200 truncate">
                   {activeTower?.event_name || 'Event Tower'}
                 </span>
-                {activeTower?.event_world && (
+                {cleanEventWorld && (
                   <span className="px-1.5 py-0.5 rounded bg-teal-500/15 border border-teal-400/30 text-[10px] font-bold text-teal-200 shrink-0">
-                    {activeTower.event_world}
+                    {cleanEventWorld}
                   </span>
                 )}
               </div>
@@ -545,16 +567,16 @@ export default function ProfileSidebar({
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div className="flex flex-wrap items-center gap-1.5 text-zinc-300 tabular-nums">
                   <span className="font-bold text-teal-200">Cleared {evCleared} ชั้น</span>
-                  {activeTower?.event_rank_pct && (
+                  {cleanEventRankPct && (
                     <span className="text-zinc-400">
                       •{' '}
                       <span className="text-zinc-200 font-semibold">
-                        {activeTower.event_rank_pct}
+                        {cleanEventRankPct}
                       </span>
                     </span>
                   )}
-                  {activeTower?.event_rank && (
-                    <span className="text-sky-300 font-semibold">({activeTower.event_rank})</span>
+                  {cleanEventRank && (
+                    <span className="text-sky-300 font-semibold">({cleanEventRank})</span>
                   )}
                 </div>
               </div>
@@ -571,6 +593,11 @@ export default function ProfileSidebar({
                 <span className="text-[11px] font-semibold text-zinc-200 truncate">
                   Heaven&apos;s Stadium
                 </span>
+                {arenaClearedMax && (
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-bold text-emerald-200 shrink-0">
+                    Cleared!
+                  </span>
+                )}
               </div>
               {activeTower?.active_arena_floor ? (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/45 text-[10px] font-bold text-fuchsia-200 animate-pulse shrink-0 tabular-nums">
@@ -578,28 +605,27 @@ export default function ProfileSidebar({
                 </span>
               ) : (
                 <span className="text-xs font-extrabold text-fuchsia-200 shrink-0 tabular-nums">
-                  Floor {activeTower?.arena_floor ?? activeTower?.arena_best ?? 0}
-                  {activeTower?.arena_max_floor ? `/${activeTower.arena_max_floor}` : ''}
+                  Floor {arenaFloorDisplay}/{arenaMaxFloor}
                 </span>
               )}
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-300 tabular-nums">
-              {typeof activeTower?.arena_best === 'number' && (
-                <span>
-                  Best: <strong className="text-white">{activeTower.arena_best}</strong>
-                </span>
-              )}
+            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-300 tabular-nums">
               {typeof activeTower?.arena_hp === 'number' && (
-                <span className="text-zinc-400">
-                  • HP: <strong className="text-emerald-300">{activeTower.arena_hp}</strong>
+                <span>
+                  HP:{' '}
+                  <strong className="text-emerald-300">
+                    {activeTower.arena_hp}
+                    {typeof activeTower?.arena_max_hp === 'number'
+                      ? `/${activeTower.arena_max_hp}`
+                      : ''}
+                  </strong>
                 </span>
               )}
-              {typeof activeTower?.arena_sr === 'number' && (
+              {arenaSrLeft !== null && (
                 <span className="text-zinc-400">
-                  • SR:{' '}
-                  <strong className="text-cyan-300">
-                    {activeTower.arena_sr}
-                    {activeTower.arena_sr_cap ? `/${activeTower.arena_sr_cap}` : ''}
+                  • Daily Boost:{' '}
+                  <strong className={arenaSrLeft > 0 ? 'text-cyan-300' : 'text-zinc-300'}>
+                    {arenaSrLeft}/{arenaSrCap} Remnants left
                   </strong>
                 </span>
               )}

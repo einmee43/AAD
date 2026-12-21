@@ -67,6 +67,7 @@ export const towerInfoSchema = z
     arena_floor: z.number().finite().int().min(0).max(1_000_000).optional(),
     arena_best: z.number().finite().int().min(0).max(1_000_000).optional(),
     arena_hp: z.number().finite().int().min(0).max(1_000_000).optional(),
+    arena_max_hp: z.number().finite().int().min(0).max(1_000_000).optional(),
     arena_sr: z.number().finite().int().min(0).max(1_000_000).optional(),
     arena_sr_cap: z.number().finite().int().min(0).max(1_000_000).optional(),
     arena_max_floor: z.number().finite().int().min(0).max(1_000_000).optional(),

@@ -695,8 +695,8 @@ export default function OverviewTab({
                                       )}
                                       {typeof tw.arena_sr === 'number' && (
                                         <span className="text-[10px] text-cyan-300/90 font-semibold tabular-nums">
-                                          SR {tw.arena_sr}
-                                          {tw.arena_sr_cap ? `/${tw.arena_sr_cap}` : ''}
+                                          SR {Math.max(0, (tw.arena_sr_cap ?? 25) - tw.arena_sr)}/
+                                          {tw.arena_sr_cap ?? 25} left
                                         </span>
                                       )}
                                     </div>
