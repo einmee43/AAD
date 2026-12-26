@@ -174,8 +174,8 @@ export default function ApiKeysTab({
   const scriptStr = buildLuaScript(activeKey?.api_key || 'YOUR_API_KEY');
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fade-slide">
-      <section className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-5 space-y-5">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 awge-view-enter">
+      <section className="rounded-3xl border border-white/[0.08] bg-[#0c0c10]/88 backdrop-blur-xl p-6 space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
         <div>
           <h2 className="text-base font-semibold text-white">Generate New API Key</h2>
           <p className="text-xs text-zinc-400 mt-1">
@@ -424,7 +424,7 @@ export default function ApiKeysTab({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-5 space-y-4">
+      <section className="rounded-3xl border border-white/[0.08] bg-[#0c0c10]/88 backdrop-blur-xl p-6 space-y-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-white">Lua Script สำหรับรันใน MuMu</h2>

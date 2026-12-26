@@ -306,13 +306,13 @@ export default function LoginScreen({
 
       {/* Minimal Floating Logo Pill */}
       <header className="relative z-30 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5">
-        <div className="inline-flex items-center gap-2.5 rounded-full border border-white/[0.09] bg-[#0c0c0f]/80 backdrop-blur-xl pl-1.5 pr-4 h-11 shadow-[0_12px_40px_rgba(0,0,0,0.45)] select-none animate-fade-slide">
+        <div className="awge-sheen inline-flex items-center gap-2.5 rounded-full border border-white/[0.1] bg-[#0c0c0f]/82 backdrop-blur-xl pl-1.5 pr-4 h-11 shadow-[0_12px_40px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)] select-none animate-fade-slide">
           <img
             src="/brand/logo-k.webp"
             alt="Nexty Hub"
             width={32}
             height={32}
-            className="w-8 h-8 rounded-full object-cover border border-white/[0.12] shrink-0"
+            className="w-8 h-8 rounded-full object-cover border border-white/[0.16] shadow-[0_0_14px_rgba(255,255,255,0.16)] shrink-0"
           />
           <span
             className="text-sm font-semibold tracking-tight text-white"
@@ -490,7 +490,7 @@ export default function LoginScreen({
               type="button"
               onClick={handleDiscordLogin}
               disabled={loading || envMissing}
-              className="group inline-flex items-center justify-center gap-2.5 h-12 px-7 rounded-full bg-white text-zinc-950 text-sm font-semibold hover:bg-zinc-100 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_14px_40px_-10px_rgba(255,255,255,0.32)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
+              className="awge-sheen group inline-flex items-center justify-center gap-2.5 h-12 px-7 rounded-full bg-white text-zinc-950 text-sm font-semibold hover:bg-zinc-100 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 shadow-[0_14px_40px_-10px_rgba(255,255,255,0.34)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -548,6 +548,16 @@ export default function LoginScreen({
                     }`}
                   >
                     {cat.label}
+                  </span>
+                  <span className="h-[2px] w-7 rounded-full bg-white/[0.08] overflow-hidden">
+                    {isActive && !paused ? (
+                      <span
+                        key={activeCatIdx}
+                        className="awge-cycle-bar block h-full w-full bg-white"
+                      />
+                    ) : isActive ? (
+                      <span className="block h-full w-full bg-white/80" />
+                    ) : null}
                   </span>
                 </button>
               );

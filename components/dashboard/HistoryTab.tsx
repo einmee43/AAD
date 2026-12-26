@@ -163,7 +163,7 @@ export default function HistoryTab({
   };
 
   return (
-    <div className="space-y-5 animate-fade-slide">
+    <div className="space-y-5 awge-view-enter">
       {/* Timeframe + Inline Two-Step Clear */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="ช่วงเวลาประวัติ">

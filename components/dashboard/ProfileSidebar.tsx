@@ -149,8 +149,13 @@ export default function ProfileSidebar({
         !hasRightColumn
           ? 'lg:col-span-12 max-w-2xl w-full mx-auto'
           : 'lg:col-span-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start'
-      } rounded-3xl border p-5 relative lg:overflow-y-auto kage-scroll transition-all duration-300 border-white/[0.08] bg-[#0c0c10]/88 backdrop-blur-xl shadow-[0_24px_60px_rgba(0,0,0,0.45)]`}
+      } rounded-3xl border p-5 relative overflow-hidden lg:overflow-y-auto kage-scroll transition-all duration-300 border-white/[0.08] bg-[#0c0c10]/88 backdrop-blur-xl shadow-[0_24px_60px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.07)]`}
     >
+      {/* Subtle Top Silver Specular Rim */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
+      />
       {/* Quick Bot Selector Dropdown only when managing 3+ bots (prevents duplicate header for 2 bots) */}
       {accountsLength > 2 && accounts.length > 2 && onSelectBot && (
         <div className="mb-3.5">
@@ -251,7 +256,7 @@ export default function ProfileSidebar({
           </div>
           <div className="h-2 rounded-full border overflow-hidden bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-zinc-400 via-zinc-100 to-white transition-all duration-500"
+              className="awge-bar-sheen h-full rounded-full bg-gradient-to-r from-zinc-400 via-zinc-100 to-white transition-all duration-700 ease-out"
               style={{ width: `${level > 0 ? xpPct : 100}%` }}
             />
           </div>
@@ -456,7 +461,7 @@ export default function ProfileSidebar({
               <>
                 <div className="h-1.5 rounded-full bg-black/50 overflow-hidden mb-1">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 transition-all"
+                    className="awge-bar-sheen h-full rounded-full bg-gradient-to-r from-zinc-400 via-amber-200 to-white transition-all duration-700"
                     style={{
                       width: `${Math.min(
                         100,
@@ -484,10 +489,10 @@ export default function ProfileSidebar({
         {/* Infinity Mansion / Tower Card */}
         {vis.tower && (
           <div
-            className={`col-span-2 rounded-xl border p-3 ${
+            className={`col-span-2 rounded-2xl border p-3.5 transition-colors ${
               activeTower
-                ? 'border-purple-400/35 bg-[var(--color-surface-2)]/90'
-                : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/60'
+                ? 'border-white/[0.08] bg-white/[0.025] hover:border-white/[0.14]'
+                : 'border-white/[0.05] bg-white/[0.015]'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -545,10 +550,10 @@ export default function ProfileSidebar({
         {/* Event Tower Card */}
         {vis.tower && (
           <div
-            className={`col-span-2 rounded-xl border p-3 ${
+            className={`col-span-2 rounded-2xl border p-3.5 transition-colors ${
               hasEventTower
-                ? 'border-teal-400/35 bg-[var(--color-surface-2)]/90'
-                : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/60'
+                ? 'border-white/[0.08] bg-white/[0.025] hover:border-white/[0.14]'
+                : 'border-white/[0.05] bg-white/[0.015]'
             }`}
           >
             <div className="flex items-center justify-between gap-2">

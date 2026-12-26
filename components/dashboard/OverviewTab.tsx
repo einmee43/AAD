@@ -142,7 +142,7 @@ export default function OverviewTab({
   };
 
   return (
-    <div className="space-y-5 animate-fade-slide">
+    <div className="space-y-5 awge-view-enter">
       {/* Multi-Bot Aggregate Shop KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {vis.status && (

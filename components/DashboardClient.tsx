@@ -743,7 +743,7 @@ export default function DashboardClient({
               </div>
             ) : (
               /* NOTE: No key={activeAccount.id} here so AvatarStage3D stays mounted across bot switches */
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-fade-slide">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start awge-view-enter">
                 <ProfileSidebar
                   accounts={accounts}
                   activeAccount={activeAccount!}

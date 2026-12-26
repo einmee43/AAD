@@ -1041,7 +1041,7 @@ export default function InventoryPanel({
             displayedLoot.length > 0 ? (
               <div
                 key={`gained-${lootScope}-${lootViewMode}-${lootCategory}-${rarityFilter}-${hours}-${activeAccount.id}`}
-                className="grid grid-cols-2 sm:grid-cols-3 gap-3.5"
+                className="awge-view-enter grid grid-cols-2 sm:grid-cols-3 gap-3.5"
               >
                 {displayedLoot.map((item, idx) => {
                   const style = getRarityStyle(item.rarity, item.name);
@@ -1053,8 +1053,8 @@ export default function InventoryPanel({
                   return (
                     <div
                       key={`${item.name}-${idx}`}
-                      style={{ animationDelay: `${Math.min(idx * 30, 240)}ms` }}
-                      className="group relative overflow-hidden rounded-3xl border border-white/[0.075] bg-[#0c0c10]/90 hover:border-white/[0.16] hover:bg-[#121217] p-4 flex flex-col justify-between min-h-[164px] transition-all duration-300 hover:-translate-y-0.5 animate-fade-slide"
+                      style={{ animationDelay: `${Math.min(idx * 35, 245)}ms` }}
+                      className="awge-card group relative overflow-hidden rounded-3xl p-4 flex flex-col justify-between min-h-[164px] hover:-translate-y-1 animate-fade-slide"
                     >
                       <div className="relative z-10 flex items-center justify-between gap-2 tabular-nums">
                         <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300">
@@ -1176,7 +1176,7 @@ export default function InventoryPanel({
             sortedUnits.length > 0 ? (
               <div
                 key={`units-${unitFilter}-${rarityFilter}-${unitSort}-${activeAccount.id}`}
-                className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3"
+                className="awge-view-enter grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3"
               >
                 {sortedUnits.map((gu, idx) => {
                   const cardTheme = getUnitCardTheme(
@@ -1366,7 +1366,7 @@ export default function InventoryPanel({
           ) : activeItems.length > 0 ? (
             <div
               key={`${inventoryTab}-${rarityFilter}-${portalKind}-${portalTier}-${itemSort}-${activeAccount.id}`}
-              className="grid grid-cols-2 sm:grid-cols-3 gap-3.5"
+              className="awge-view-enter grid grid-cols-2 sm:grid-cols-3 gap-3.5"
             >
               {activeItems.map((item, idx) => {
                 const style = getRarityStyle(item.rarity, item.name);
@@ -1378,19 +1378,31 @@ export default function InventoryPanel({
                   CATEGORY_LABEL_TH[getItemCategoryBucket(item)] ||
                   null;
                 const modsLabel = formatItemMods(item);
+                const dotColor =
+                  style.label === 'Secret'
+                    ? 'bg-rose-400'
+                    : style.label === 'Mythic'
+                    ? 'bg-violet-400'
+                    : style.label === 'Legendary'
+                    ? 'bg-amber-400'
+                    : style.label === 'Epic'
+                    ? 'bg-indigo-400'
+                    : style.label === 'Rare'
+                    ? 'bg-sky-400'
+                    : 'bg-zinc-500';
                 return (
                   <div
                     key={`${item.name}-${idx}`}
-                    style={{ animationDelay: `${Math.min(idx * 30, 240)}ms` }}
-                    className={`rounded-2xl border p-4 flex flex-col justify-between min-h-[156px] transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.01] animate-fade-slide ${style.card}`}
+                    style={{ animationDelay: `${Math.min(idx * 25, 240)}ms` }}
+                    className="awge-card group relative overflow-hidden rounded-3xl p-4 flex flex-col justify-between min-h-[164px] hover:-translate-y-1 animate-fade-slide"
                   >
-                    <div className="flex items-center justify-between gap-2 tabular-nums">
+                    <div className="relative z-10 flex items-center justify-between gap-2 tabular-nums">
                       {tierTag ? (
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.08] text-amber-200">
                           {tierTag}
                         </span>
                       ) : catBadge ? (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-zinc-300">
+                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-400">
                           {catBadge}
                         </span>
                       ) : (
@@ -1398,18 +1410,22 @@ export default function InventoryPanel({
                       )}
                       <div className="flex items-center gap-1.5">
                         {item.hearts ? (
-                          <span className="inline-flex items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded-lg bg-rose-500/20 border border-rose-400/35 text-rose-200">
-                            <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-200">
+                            <Heart className="w-2.5 h-2.5 fill-rose-400 text-rose-400" />
                             {item.hearts}
                           </span>
                         ) : null}
-                        <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-black/40 border border-white/10 text-zinc-100">
+                        <span className="text-xs font-bold text-white">
                           x{item.amount.toLocaleString()}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-center py-2">
+                    <div className="relative flex items-center justify-center py-3">
+                      <div
+                        aria-hidden="true"
+                        className="absolute w-16 h-16 rounded-full bg-white/[0.05] blur-xl opacity-70 group-hover:opacity-100 transition-opacity"
+                      />
                       {icon ? (
                         <img
                           src={icon}
@@ -1417,26 +1433,30 @@ export default function InventoryPanel({
                           width={64}
                           height={64}
                           loading="lazy"
-                          className={`w-16 h-16 drop-shadow-[0_0_12px_rgba(255,255,255,0.22)] ${
+                          className={`relative w-14 h-14 sm:w-16 sm:h-16 drop-shadow-[0_14px_24px_rgba(0,0,0,0.8)] transition-transform duration-300 group-hover:scale-105 ${
                             icon.includes('dawn_coin')
                               ? 'rounded-full object-cover'
                               : 'rounded-xl object-contain'
                           }`}
                         />
                       ) : (
-                        <Sparkles className={`w-10 h-10 ${style.text}`} />
+                        <Sparkles className={`relative w-9 h-9 ${style.text}`} />
                       )}
                     </div>
 
-                    <div>
-                      <div className="text-xs font-bold text-white truncate">{item.name}</div>
-                      <div className="flex items-center justify-between gap-2 mt-0.5">
-                        <span className={`text-[11px] font-medium ${style.text}`}>
+                    <div className="relative z-10">
+                      <div className="text-xs font-semibold text-white truncate">{item.name}</div>
+                      <div className="flex items-center justify-between gap-2 mt-1">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-zinc-400">
+                          <span
+                            aria-hidden="true"
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`}
+                          />
                           {style.label}
                         </span>
                         <div className="flex items-center gap-1.5 truncate">
                           {modsLabel ? (
-                            <span className="text-[10px] font-medium text-amber-300/90">
+                            <span className="text-[10px] font-medium text-amber-200/85">
                               {modsLabel}
                             </span>
                           ) : null}
