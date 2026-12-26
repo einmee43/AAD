@@ -151,8 +151,8 @@ export default function ProfileSidebar({
           : 'lg:col-span-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start'
       } rounded-3xl border p-5 relative lg:overflow-y-auto kage-scroll transition-all duration-300 border-white/[0.08] bg-[#0c0c10]/88 backdrop-blur-xl shadow-[0_24px_60px_rgba(0,0,0,0.45)]`}
     >
-      {/* Quick Bot Selector Dropdown when managing 2+ bots */}
-      {accountsLength > 1 && accounts.length > 1 && onSelectBot && (
+      {/* Quick Bot Selector Dropdown only when managing 3+ bots (prevents duplicate header for 2 bots) */}
+      {accountsLength > 2 && accounts.length > 2 && onSelectBot && (
         <div className="mb-3.5">
           <label htmlFor="profile-bot-select" className="sr-only">
             เลือกบอท
@@ -273,20 +273,20 @@ export default function ProfileSidebar({
         </div>
       )}
 
-      {/* Currency & Stats Grid */}
-      <div className="grid grid-cols-2 gap-2.5 mb-3">
+      {/* Currency & Stats Grid — Calm Uniform Editorial Obsidian */}
+      <div className="grid grid-cols-2 gap-2 mb-3">
         {vis.currencies && vis.curSet.has('gems') && (
-          <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] hover:bg-white/[0.04] transition-colors p-3 flex items-center gap-2.5">
             <img
               src="/icons/gems.webp"
               alt="Gems"
-              width={32}
-              height={32}
-              className="w-8 h-8 object-contain shrink-0"
+              width={28}
+              height={28}
+              className="w-7 h-7 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-zinc-400">เพชร (Gems)</div>
-              <div className="text-sm font-bold text-white truncate tabular-nums">
+              <div className="text-[10px] text-zinc-400">Gems</div>
+              <div className="text-sm font-semibold text-white truncate tabular-nums">
                 {formatCompact(Number(activeCurrencies['Gems'] || 0))}
               </div>
             </div>
@@ -294,17 +294,17 @@ export default function ProfileSidebar({
         )}
 
         {vis.currencies && vis.curSet.has('pearls') && (
-          <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] hover:bg-white/[0.04] transition-colors p-3 flex items-center gap-2.5">
             <img
               src="/icons/pearls.png"
               alt="Summer Pearls"
-              width={32}
-              height={32}
-              className="w-8 h-8 object-contain shrink-0"
+              width={28}
+              height={28}
+              className="w-7 h-7 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-zinc-400">Summer Pearls</div>
-              <div className="text-sm font-bold text-pink-200 truncate tabular-nums">
+              <div className="text-[10px] text-zinc-400">Summer Pearls</div>
+              <div className="text-sm font-semibold text-white truncate tabular-nums">
                 {formatCompact(Number(activeCurrencies['Summer Pearls'] || 0))}
               </div>
             </div>
@@ -312,17 +312,17 @@ export default function ProfileSidebar({
         )}
 
         {vis.currencies && vis.curSet.has('gold') && (
-          <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] hover:bg-white/[0.04] transition-colors p-3 flex items-center gap-2.5">
             <img
               src="/icons/gold.png"
               alt="Gold"
-              width={32}
-              height={32}
-              className="w-8 h-8 object-contain shrink-0"
+              width={28}
+              height={28}
+              className="w-7 h-7 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-zinc-400">ทอง (Gold)</div>
-              <div className="text-sm font-bold text-amber-200 truncate tabular-nums">
+              <div className="text-[10px] text-zinc-400">Gold</div>
+              <div className="text-sm font-semibold text-white truncate tabular-nums">
                 {Number(activeCurrencies['Gold'] || 0).toLocaleString()}
               </div>
             </div>
@@ -330,17 +330,17 @@ export default function ProfileSidebar({
         )}
 
         {vis.currencies && vis.curSet.has('dawn') && (
-          <div className="rounded-xl border border-amber-500/35 bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] hover:bg-white/[0.04] transition-colors p-3 flex items-center gap-2.5">
             <img
               src="/icons/dawn_coin.webp"
               alt="Dawn Coins"
-              width={32}
-              height={32}
-              className="w-8 h-8 rounded-full object-cover shrink-0"
+              width={28}
+              height={28}
+              className="w-7 h-7 rounded-full object-cover shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-amber-300/85">Dawn Coins</div>
-              <div className="text-sm font-bold text-amber-300 truncate tabular-nums">
+              <div className="text-[10px] text-zinc-400">Dawn Coins</div>
+              <div className="text-sm font-semibold text-white truncate tabular-nums">
                 {Number(activeCurrencies['Dawn Coins'] || 0).toLocaleString()}
               </div>
             </div>
@@ -348,13 +348,13 @@ export default function ProfileSidebar({
         )}
 
         {vis.currencies && vis.curSet.has('candies') && stadiumCandies > 0 && (
-          <div className="rounded-xl border border-fuchsia-500/35 bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/35 flex items-center justify-center text-fuchsia-300 shrink-0">
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] hover:bg-white/[0.04] transition-colors p-3 flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-white/[0.06] flex items-center justify-center text-fuchsia-300 shrink-0">
               <Candy className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-fuchsia-300/85">Stadium Candies</div>
-              <div className="text-sm font-bold text-fuchsia-200 truncate tabular-nums">
+              <div className="text-[10px] text-zinc-400">Stadium Candies</div>
+              <div className="text-sm font-semibold text-white truncate tabular-nums">
                 {stadiumCandies.toLocaleString()}
               </div>
             </div>
@@ -368,18 +368,18 @@ export default function ProfileSidebar({
                 ? `ใช้ Reroll ไปแล้วทั้งหมด ${activeTotalRerolls.toLocaleString()} ครั้ง`
                 : undefined
             }
-            className="rounded-xl border border-purple-500/35 bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5"
+            className="rounded-2xl border border-white/[0.06] bg-white/[0.025] hover:bg-white/[0.04] transition-colors p-3 flex items-center gap-2.5"
           >
             <img
               src="/item-icons/Reroll_Token.png"
               alt="Trait Reroll"
-              width={32}
-              height={32}
-              className="w-8 h-8 object-contain shrink-0"
+              width={28}
+              height={28}
+              className="w-7 h-7 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-[11px] text-purple-300/85">Trait Reroll</div>
-              <div className="text-sm font-bold text-purple-200 truncate tabular-nums">
+              <div className="text-[10px] text-zinc-400">Trait Reroll</div>
+              <div className="text-sm font-semibold text-white truncate tabular-nums">
                 {activeTraitRerolls.toLocaleString()}
               </div>
             </div>
@@ -389,21 +389,29 @@ export default function ProfileSidebar({
         {vis.currencies && vis.curSet.has('remnant') && (
           <div
             title={`Limited: ${activeStarRemLimited.toLocaleString()} • ปกติ: ${activeStarRemRegular.toLocaleString()}`}
-            className="rounded-xl border border-cyan-500/35 bg-[var(--color-surface-2)]/85 p-3 flex items-center gap-2.5"
+            className="col-span-2 rounded-2xl border border-white/[0.06] bg-white/[0.025] hover:bg-white/[0.04] transition-colors px-3.5 py-2.5 flex items-center justify-between gap-3"
           >
-            <img
-              src="/icons/star_remnant.webp"
-              alt="Star Remnant"
-              width={32}
-              height={32}
-              className="w-8 h-8 object-contain shrink-0"
-            />
-            <div className="min-w-0">
-              <div className="text-[11px] text-cyan-300/85">Star Remnant</div>
-              <div className="text-sm font-bold text-cyan-200 truncate tabular-nums">
-                {activeStarRemnants.toLocaleString()}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="/icons/star_remnant.webp"
+                alt="Star Remnant"
+                width={28}
+                height={28}
+                className="w-7 h-7 object-contain shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="text-[10px] text-zinc-400">Star Remnant</div>
+                <div className="text-sm font-semibold text-white truncate tabular-nums">
+                  {activeStarRemnants.toLocaleString()}
+                </div>
               </div>
             </div>
+            {(activeStarRemLimited > 0 || activeStarRemRegular > 0) && (
+              <div className="text-right text-[10px] text-zinc-400 tabular-nums shrink-0 leading-snug">
+                <div>Limited <span className="text-zinc-200 font-medium">{activeStarRemLimited.toLocaleString()}</span></div>
+                <div>Regular <span className="text-zinc-200 font-medium">{activeStarRemRegular.toLocaleString()}</span></div>
+              </div>
+            )}
           </div>
         )}
 
@@ -412,10 +420,10 @@ export default function ProfileSidebar({
           <button
             type="button"
             onClick={() => activeBattlePass && onOpenBattlePass()}
-            className={`col-span-2 rounded-xl border p-3 text-left transition ${
+            className={`col-span-2 rounded-2xl border p-3.5 text-left transition ${
               activeBattlePass
-                ? 'border-amber-400/35 bg-[var(--color-surface-2)]/90 hover:border-amber-300/60 cursor-pointer'
-                : 'border-white/10 bg-[var(--color-surface-2)]/50 cursor-default'
+                ? 'border-white/[0.08] bg-white/[0.03] hover:border-white/[0.16] hover:bg-white/[0.05] cursor-pointer'
+                : 'border-white/[0.05] bg-white/[0.015] cursor-default'
             }`}
           >
             <div className="flex items-center justify-between gap-2 mb-1.5">

@@ -385,24 +385,53 @@ export default function InventoryPanel({
 
   return (
     <section className="lg:col-span-8 lg:h-full lg:min-h-0 flex flex-col gap-4">
-      {/* Live Match & 6-Unit Team Banner */}
+      {/* Live Match & 6-Unit Team Banner (Ambient Editorial Card) */}
       {(vis.status || vis.units) && (
-        <div className="shrink-0 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="shrink-0 relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0c0c10]/90 backdrop-blur-xl p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          {vis.status && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+            >
+              <img
+                src={getMapThumbnail(activeAccount.current_map, activeAccount.current_mode)}
+                alt=""
+                className="w-2/3 h-full object-cover opacity-[0.16] blur-[2px] scale-105"
+                style={{
+                  WebkitMaskImage:
+                    'linear-gradient(to right, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 85%)',
+                  maskImage:
+                    'linear-gradient(to right, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 85%)',
+                }}
+              />
+              <div
+                className="absolute inset-x-0 bottom-0 h-16"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(ellipse 60% 100% at 30% 100%, rgba(214,174,114,0.08), transparent 70%)',
+                }}
+              />
+            </div>
+          )}
+
           {vis.status ? (
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="relative w-20 h-12 rounded-xl overflow-hidden shrink-0 border border-white/15 bg-[var(--color-surface-inset)]">
+            <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+              <div className="relative w-20 h-14 rounded-2xl overflow-hidden shrink-0 border border-white/15 bg-[#08080b] shadow-lg">
                 <img
                   src={getMapThumbnail(activeAccount.current_map, activeAccount.current_mode)}
                   alt={activeAccount.current_map || 'Lobby'}
                   width={80}
-                  height={48}
+                  height={56}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
               </div>
               <div className="min-w-0 space-y-1">
                 <StatusPill status={activeAccount.live_status} size="sm" />
-                <div className="text-base font-bold text-white truncate">
+                <div
+                  className="text-base sm:text-lg font-bold tracking-tight text-white truncate"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
                   {activeAccount.current_mode || 'Lobby'}
                 </div>
                 <div className="text-xs text-zinc-400 truncate">
@@ -411,12 +440,12 @@ export default function InventoryPanel({
               </div>
             </div>
           ) : (
-            <div className="text-xs font-semibold text-zinc-300 tabular-nums">
+            <div className="relative z-10 text-xs font-semibold text-zinc-300 tabular-nums">
               ทีมยูนิตที่ใช้งาน ({activeTeam.length} ตัว)
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="relative z-10 flex flex-wrap items-center gap-2">
             {/* 6 Equipped Unit Slots */}
             {vis.units &&
               [1, 2, 3, 4, 5, 6].map((slotNum) => {
@@ -515,98 +544,137 @@ export default function InventoryPanel({
         </div>
       )}
 
-      {/* Live KPI Strip */}
+      {/* Unified Hairline KPI Strip — promotes real earned rates instead of showing 0s */}
       {(vis.status ||
         (vis.currencies && (vis.curSet.has('gems') || vis.curSet.has('pearls'))) ||
-        vis.history) && (
-        <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {vis.status && (
-            <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-3.5">
-              <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
-                <span>บอทออนไลน์</span>
-                <Bot className="w-4 h-4 text-emerald-400" />
+        vis.history) && (() => {
+        const denom = Math.max(1, activeBotRunStats.denominator || 1);
+        const topEarned = activeBotRunStats.sortedLoot.slice(0, 2);
+        const showGemsRate = analytics.gemsPerHr > 0 || topEarned.length === 0;
+        const showPearlsRate = analytics.pearlsPerHr > 0 || topEarned.length < 2;
+        const slotA = showGemsRate ? null : topEarned[0];
+        const slotB = showPearlsRate ? null : (showGemsRate ? topEarned[0] : topEarned[1]);
+        const hasSpark = gemsSparkline.some((v) => v > 0);
+        return (
+          <div className="shrink-0 rounded-3xl border border-white/[0.08] bg-[#0c0c10]/85 backdrop-blur-xl grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06] overflow-hidden">
+            {vis.status && (
+              <div className="px-4 py-3.5">
+                <div className="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+                  <span>บอทออนไลน์</span>
+                  <Bot className="w-3.5 h-3.5 text-emerald-400" />
+                </div>
+                <div className="text-xl font-bold text-white tabular-nums">
+                  {analytics.onlineCount}{' '}
+                  <span className="text-xs font-normal text-zinc-500">/ {accountsLength}</span>
+                </div>
               </div>
-              <div className="text-xl font-bold text-white tabular-nums">
-                {analytics.onlineCount}{' '}
-                <span className="text-xs font-normal text-zinc-400">/ {accountsLength}</span>
-              </div>
-            </div>
-          )}
+            )}
 
-          {vis.currencies && vis.curSet.has('gems') && (
-            <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-3.5">
-              <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
-                <span>Gems / ชม.</span>
-                <img
-                  src="/icons/gems.webp"
-                  alt="Gems"
-                  width={16}
-                  height={16}
-                  className="w-4 h-4 object-contain"
-                />
-              </div>
-              <div className="flex items-end justify-between gap-2">
+            {vis.currencies && vis.curSet.has('gems') && (
+              slotA ? (
+                <div className="px-4 py-3.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400 mb-1">
+                    <span className="truncate">{formatRewardDisplayName(slotA.name)} / ตา</span>
+                  </div>
+                  <div className="text-xl font-bold text-white flex flex-wrap items-baseline gap-1.5 tabular-nums">
+                    <span>{Math.round(slotA.amount / denom).toLocaleString()}</span>
+                    <span className="text-[10px] font-medium text-emerald-300/90">
+                      +{slotA.amount.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="px-4 py-3.5">
+                  <div className="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+                    <span>Gems / ชม.</span>
+                    <img
+                      src="/icons/gems.webp"
+                      alt="Gems"
+                      width={14}
+                      height={14}
+                      className="w-3.5 h-3.5 object-contain opacity-85"
+                    />
+                  </div>
+                  <div className="flex items-end justify-between gap-2">
+                    <div className="text-xl font-bold text-white flex flex-wrap items-baseline gap-1.5 tabular-nums">
+                      <span>{analytics.gemsPerHr.toLocaleString()}</span>
+                      {analytics.gemsPerRun > 0 && (
+                        <span className="text-[11px] font-medium text-emerald-300">
+                          +{analytics.gemsPerRun}/ตา
+                        </span>
+                      )}
+                    </div>
+                    {hasSpark && (
+                      <Sparkline
+                        data={gemsSparkline}
+                        width={52}
+                        height={20}
+                        stroke="rgba(255,255,255,0.85)"
+                        ariaLabel="แนวโน้ม Gems ต่อชั่วโมง"
+                        className="shrink-0"
+                      />
+                    )}
+                  </div>
+                </div>
+              )
+            )}
+
+            {vis.currencies && vis.curSet.has('pearls') && (
+              slotB ? (
+                <div className="px-4 py-3.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400 mb-1">
+                    <span className="truncate">{formatRewardDisplayName(slotB.name)} / ตา</span>
+                  </div>
+                  <div className="text-xl font-bold text-white flex flex-wrap items-baseline gap-1.5 tabular-nums">
+                    <span>{Math.round(slotB.amount / denom).toLocaleString()}</span>
+                    <span className="text-[10px] font-medium text-amber-200/90">
+                      +{slotB.amount.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="px-4 py-3.5">
+                  <div className="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+                    <span>Pearls / ชม.</span>
+                    <img
+                      src="/icons/pearls.png"
+                      alt="Pearls"
+                      width={14}
+                      height={14}
+                      className="w-3.5 h-3.5 object-contain opacity-85"
+                    />
+                  </div>
+                  <div className="text-xl font-bold text-white flex flex-wrap items-baseline gap-1.5 tabular-nums">
+                    <span>{analytics.pearlsPerHr.toLocaleString()}</span>
+                    {analytics.pearlsPerRun > 0 && (
+                      <span className="text-[11px] font-medium text-zinc-300">
+                        +{analytics.pearlsPerRun}/ตา
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )
+            )}
+
+            {vis.history && (
+              <div className="px-4 py-3.5">
+                <div className="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+                  <span>เฉลี่ยต่อรอบ</span>
+                  <Clock className="w-3.5 h-3.5 text-zinc-300" />
+                </div>
                 <div className="text-xl font-bold text-white flex flex-wrap items-baseline gap-1.5 tabular-nums">
-                  <span>{analytics.gemsPerHr.toLocaleString()}</span>
-                  {analytics.gemsPerRun > 0 && (
-                    <span className="text-[11px] font-medium text-emerald-300">
-                      +{analytics.gemsPerRun}/ตา
+                  <span>{formatDuration(analytics.avgSec)}</span>
+                  {analytics.totalRuns > 0 && (
+                    <span className="text-[11px] font-normal text-zinc-500">
+                      ({analytics.totalRuns} ตา)
                     </span>
                   )}
                 </div>
-                <Sparkline
-                  data={gemsSparkline}
-                  width={54}
-                  height={22}
-                  stroke="var(--ember-1)"
-                  ariaLabel="แนวโน้ม Gems ต่อชั่วโมง"
-                  className="shrink-0"
-                />
               </div>
-            </div>
-          )}
-
-          {vis.currencies && vis.curSet.has('pearls') && (
-            <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-3.5">
-              <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
-                <span>Pearls / ชม.</span>
-                <img
-                  src="/icons/pearls.png"
-                  alt="Pearls"
-                  width={16}
-                  height={16}
-                  className="w-4 h-4 object-contain"
-                />
-              </div>
-              <div className="text-xl font-bold text-pink-200 flex flex-wrap items-baseline gap-1.5 tabular-nums">
-                <span>{analytics.pearlsPerHr.toLocaleString()}</span>
-                {analytics.pearlsPerRun > 0 && (
-                  <span className="text-[11px] font-medium text-pink-300/90">
-                    +{analytics.pearlsPerRun}/ตา
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-
-          {vis.history && (
-            <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/90 p-3.5">
-              <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
-                <span>เฉลี่ยต่อรอบ</span>
-                <Clock className="w-4 h-4 text-[var(--ember-1)]" />
-              </div>
-              <div className="text-xl font-bold text-white flex flex-wrap items-baseline gap-1.5 tabular-nums">
-                <span>{formatDuration(analytics.avgSec)}</span>
-                {analytics.totalRuns > 0 && (
-                  <span className="text-[11px] font-normal text-zinc-400">
-                    ({analytics.totalRuns} ตา)
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        );
+      })()}
 
       {/* Primary Mode Switch (4 Primary Tabs) + Sub-Category Strip + Filters */}
       {allowedInventoryTabs.length > 0 && (
@@ -735,12 +803,12 @@ export default function InventoryPanel({
           )}
 
           {inventoryTab === 'gained' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="โหมดดูของที่ได้">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="โหมดดูของที่ได้">
                 {(
                   [
-                    { id: 'total', label: `รวม + เฉลี่ย/ตา (${activeBotRunStats.runCount} รอบ)` },
-                    { id: 'latest', label: 'เฉพาะตาล่าสุด' },
+                    { id: 'total', label: `รวม (${activeBotRunStats.runCount})` },
+                    { id: 'latest', label: 'ล่าสุด' },
                   ] as const
                 ).map((m) => (
                   <button
@@ -748,22 +816,20 @@ export default function InventoryPanel({
                     type="button"
                     aria-pressed={lootViewMode === m.id}
                     onClick={() => setLootViewMode(m.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer tabular-nums ${
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer tabular-nums ${
                       lootViewMode === m.id
-                        ? 'bg-white text-zinc-950 border-white'
-                        : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-white/[0.12] text-white'
+                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05]'
                     }`}
                   >
                     {m.label}
                   </button>
                 ))}
-                <span className="text-zinc-600 mx-0.5" aria-hidden="true">
-                  |
-                </span>
+                <span className="h-3.5 w-px bg-white/[0.08] mx-1" aria-hidden="true" />
                 {(
                   [
-                    { id: 'bot', label: `เฉพาะ ${activeAccount.bot_name}` },
-                    { id: 'all', label: 'รวมทุกบอท' },
+                    { id: 'bot', label: activeAccount.bot_name },
+                    { id: 'all', label: 'ทุกบอท' },
                   ] as const
                 ).map((sc) => (
                   <button
@@ -771,28 +837,57 @@ export default function InventoryPanel({
                     type="button"
                     aria-pressed={lootScope === sc.id}
                     onClick={() => setLootScope(sc.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                       lootScope === sc.id
-                        ? 'bg-zinc-200 text-zinc-950 border-zinc-200'
-                        : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-white/[0.12] text-white'
+                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05]'
                     }`}
                   >
                     {sc.label}
                   </button>
                 ))}
+                {activeBotRunStats.sortedLoot.length > 0 && (
+                  <>
+                    <span className="h-3.5 w-px bg-white/[0.08] mx-1 hidden sm:inline-block" aria-hidden="true" />
+                    {(
+                      [
+                        { id: 'all', label: 'ทุกหมวด' },
+                        { id: 'currency', label: `สกุลเงิน (${lootCategoryCounts.currency})` },
+                        { id: 'item', label: `ไอเทม (${lootCategoryCounts.item})` },
+                        { id: 'unit', label: `ยูนิต (${lootCategoryCounts.unit})` },
+                      ] as const
+                    )
+                      .filter((cat) => cat.id === 'all' || lootCategoryCounts[cat.id] > 0)
+                      .map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          aria-pressed={lootCategory === cat.id}
+                          onClick={() => setLootCategory(cat.id)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer tabular-nums ${
+                            lootCategory === cat.id
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05]'
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                  </>
+                )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="ช่วงเวลาของที่ได้">
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="ช่วงเวลาของที่ได้">
                 {[1, 24, 168].map((h) => (
                   <button
                     key={h}
                     type="button"
                     aria-pressed={hours === h}
                     onClick={() => setHours(h)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors ${
                       hours === h
-                        ? 'bg-white text-zinc-950 border-white'
-                        : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-white text-zinc-950 font-semibold'
+                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05]'
                     }`}
                   >
                     {h === 1 ? '1 ชม.' : h === 24 ? '24 ชม.' : '7 วัน'}
@@ -802,9 +897,9 @@ export default function InventoryPanel({
                   <button
                     type="button"
                     onClick={onOpenHistory}
-                    className="text-[11px] text-[var(--ember-soft)] hover:text-white ml-1 cursor-pointer font-medium"
+                    className="text-[11px] text-zinc-400 hover:text-white ml-1.5 cursor-pointer font-medium"
                   >
-                    ดูทุกรอบ →
+                    ทุกรอบ →
                   </button>
                 )}
               </div>
@@ -812,14 +907,14 @@ export default function InventoryPanel({
           )}
 
           {inventoryTab === 'units' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="กรองยูนิต">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="กรองยูนิต">
                 {(
                   [
-                    { id: 'ALL', label: `ทั้งหมด (${unitStats.unique} ชนิด)` },
+                    { id: 'ALL', label: `ทั้งหมด (${unitStats.unique})` },
                     { id: 'shiny', label: `✦ Shiny (${unitStats.shiny})` },
                     { id: 'trait', label: `มี Trait (${unitStats.withTrait})` },
-                    { id: 'equipped', label: 'กำลังใส่ (Equipped)' },
+                    { id: 'equipped', label: 'กำลังใส่' },
                   ] as const
                 ).map((uf) => (
                   <button
@@ -827,72 +922,69 @@ export default function InventoryPanel({
                     type="button"
                     aria-pressed={unitFilter === uf.id}
                     onClick={() => setUnitFilter(uf.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer tabular-nums ${
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer tabular-nums ${
                       unitFilter === uf.id
-                        ? 'bg-white text-zinc-950 border-white'
-                        : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
+                        ? 'bg-white text-zinc-950 font-semibold'
+                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05]'
                     }`}
                   >
                     {uf.label}
                   </button>
                 ))}
               </div>
-              <span className="text-[11px] text-zinc-400">
+              <span className="text-[11px] text-zinc-500">
                 คลิกการ์ดเพื่อดู Shiny / Trait แยกตัว
               </span>
             </div>
           )}
 
-          {inventoryTab === 'gained' && activeBotRunStats.sortedLoot.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-white/5" role="group" aria-label="หมวดหมู่ของที่ได้">
-              {(
-                [
-                  { id: 'all', label: `ทั้งหมด (${lootCategoryCounts.all})` },
-                  { id: 'currency', label: `สกุลเงิน (${lootCategoryCounts.currency})` },
-                  { id: 'item', label: `ไอเทม/Portal (${lootCategoryCounts.item})` },
-                  { id: 'unit', label: `ยูนิต (${lootCategoryCounts.unit})` },
-                ] as const
-              )
-                .filter((cat) => cat.id === 'all' || lootCategoryCounts[cat.id] > 0)
-                .map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    aria-pressed={lootCategory === cat.id}
-                    onClick={() => setLootCategory(cat.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer tabular-nums ${
-                      lootCategory === cat.id
-                        ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50'
-                        : 'bg-[var(--color-surface-inset)] border-[var(--color-border-subtle)] text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-            </div>
-          )}
-
           {inventoryTab !== 'team' && (
             <div
-              className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-white/5"
+              className="flex flex-wrap items-center gap-1 pt-1.5 border-t border-white/[0.05]"
               role="group"
               aria-label="กรองตามความหายาก"
             >
               {(inventoryTab === 'units'
                 ? (['ALL', 'Secret', 'Exclusive', 'Mythic', 'Legendary', 'Epic', 'Rare'] as const)
                 : (['ALL', 'Secret', 'Mythic', 'Legendary', 'Epic', 'Rare'] as const)
-              ).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRarityFilter(r)}
-                  data-rarity={r === 'ALL' ? undefined : r.toLowerCase()}
-                  aria-pressed={rarityFilter === r}
-                  className="aa-chip"
-                >
-                  {r === 'ALL' ? 'ทุกระดับ' : r}
-                </button>
-              ))}
+              ).map((r) => {
+                const isActive = rarityFilter === r;
+                const dotColor =
+                  r === 'Secret'
+                    ? 'bg-rose-400'
+                    : r === 'Exclusive'
+                    ? 'bg-cyan-400'
+                    : r === 'Mythic'
+                    ? 'bg-violet-400'
+                    : r === 'Legendary'
+                    ? 'bg-amber-400'
+                    : r === 'Epic'
+                    ? 'bg-indigo-400'
+                    : r === 'Rare'
+                    ? 'bg-sky-400'
+                    : '';
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRarityFilter(r)}
+                    aria-pressed={isActive}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-white text-zinc-950 font-semibold'
+                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    {r !== 'ALL' && (
+                      <span
+                        aria-hidden="true"
+                        className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-zinc-950' : dotColor}`}
+                      />
+                    )}
+                    {r === 'ALL' ? 'ทุกระดับ' : r}
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -962,18 +1054,23 @@ export default function InventoryPanel({
                     <div
                       key={`${item.name}-${idx}`}
                       style={{ animationDelay: `${Math.min(idx * 30, 240)}ms` }}
-                      className={`relative overflow-hidden rounded-2xl border p-4 flex flex-col justify-between min-h-[156px] transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.01] animate-fade-slide ${style.card}`}
+                      className="group relative overflow-hidden rounded-3xl border border-white/[0.075] bg-[#0c0c10]/90 hover:border-white/[0.16] hover:bg-[#121217] p-4 flex flex-col justify-between min-h-[164px] transition-all duration-300 hover:-translate-y-0.5 animate-fade-slide"
                     >
-                      <div className="flex items-center justify-between gap-2 tabular-nums">
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-200">
+                      <div className="relative z-10 flex items-center justify-between gap-2 tabular-nums">
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300">
                           {lootViewMode === 'latest' ? 'ตาล่าสุด' : `${avgStr}/ตา`}
                         </span>
-                        <span className="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-black/50 border border-white/15 text-white">
+                        <span className="text-xs font-bold text-white">
                           +{item.amount.toLocaleString()}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-center py-2">
+                      <div className="relative flex items-center justify-center py-3">
+                        {/* Subtle radial floating spotlight halo */}
+                        <div
+                          aria-hidden="true"
+                          className="absolute w-16 h-16 rounded-full bg-white/[0.06] blur-xl opacity-70 group-hover:opacity-100 transition-opacity"
+                        />
                         {icon ? (
                           <img
                             src={icon}
@@ -981,34 +1078,52 @@ export default function InventoryPanel({
                             width={64}
                             height={64}
                             loading="lazy"
-                            className={`w-16 h-16 drop-shadow-[0_0_12px_rgba(255,255,255,0.22)] ${
+                            className={`relative w-14 h-14 sm:w-16 sm:h-16 drop-shadow-[0_14px_24px_rgba(0,0,0,0.8)] transition-transform duration-300 group-hover:scale-105 ${
                               icon.includes('dawn_coin')
                                 ? 'rounded-full object-cover'
                                 : 'rounded-xl object-contain'
                             }`}
                           />
                         ) : item.name.toLowerCase().includes('cand') ? (
-                          <div className="w-14 h-14 rounded-2xl bg-fuchsia-500/15 border border-fuchsia-400/35 flex items-center justify-center text-fuchsia-300">
-                            <Candy className="w-8 h-8" />
+                          <div className="relative w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-fuchsia-300 transition-transform duration-300 group-hover:scale-105">
+                            <Candy className="w-7 h-7" />
                           </div>
                         ) : item.name.toLowerCase().includes('ticket') ? (
-                          <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-center text-amber-300">
-                            <Ticket className="w-8 h-8" />
+                          <div className="relative w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-amber-300 transition-transform duration-300 group-hover:scale-105">
+                            <Ticket className="w-7 h-7" />
                           </div>
                         ) : (
-                          <Sparkles className={`w-10 h-10 ${style.text}`} />
+                          <Sparkles className={`relative w-9 h-9 ${style.text}`} />
                         )}
                       </div>
 
-                      <div>
-                        <div className="text-xs font-bold text-white truncate">
+                      <div className="relative z-10">
+                        <div className="text-xs font-semibold text-white truncate">
                           {formatRewardDisplayName(item.name)}
                         </div>
-                        <div className="flex items-center justify-between gap-2 mt-0.5 tabular-nums">
-                          <span className={`text-[11px] font-medium ${style.text} truncate`}>
-                            {getLootCategoryLabel(item)} · {style.label}
+                        <div className="flex items-center justify-between gap-2 mt-1 tabular-nums">
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-zinc-400 truncate">
+                            <span
+                              aria-hidden="true"
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                style.label === 'Secret'
+                                  ? 'bg-rose-400'
+                                  : style.label === 'Mythic'
+                                  ? 'bg-violet-400'
+                                  : style.label === 'Legendary'
+                                  ? 'bg-amber-400'
+                                  : style.label === 'Epic'
+                                  ? 'bg-indigo-400'
+                                  : style.label === 'Rare'
+                                  ? 'bg-sky-400'
+                                  : 'bg-zinc-500'
+                              }`}
+                            />
+                            <span className="truncate">
+                              {getLootCategoryLabel(item)} · {style.label}
+                            </span>
                           </span>
-                          <span className="text-[10px] text-zinc-300/90 font-medium">
+                          <span className="text-[10px] text-zinc-500 font-medium shrink-0">
                             {lootViewMode === 'latest'
                               ? activeBotRunStats.latestRun?.map_name || 'Latest'
                               : `${item.runsWithDrop}/${denom} ตา (${dropPct}%)`}
@@ -1016,14 +1131,14 @@ export default function InventoryPanel({
                         </div>
                       </div>
 
-                      {/* 3px Drop Consistency Micro-Bar */}
+                      {/* 2px Drop Consistency Micro-Bar */}
                       {lootViewMode !== 'latest' && (
                         <div
                           aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-[3px] bg-white/10"
+                          className="absolute inset-x-0 bottom-0 h-[2px] bg-white/[0.04]"
                         >
                           <div
-                            className="h-full bg-emerald-400/80 transition-all duration-300"
+                            className="h-full bg-white/35 transition-all duration-300"
                             style={{ width: `${dropPct}%` }}
                           />
                         </div>
