@@ -103,13 +103,13 @@ export function ModalShell({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`w-full ${maxWidthClass} rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface-1)]/95 shadow-2xl overflow-hidden animate-fade-slide focus:outline-none ${className}`}
+        className={`awge-specular-top w-full ${maxWidthClass} rounded-[28px] border border-white/[0.12] bg-[#0a0a0e]/95 backdrop-blur-2xl shadow-[0_36px_100px_-16px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.1)] overflow-hidden awge-view-enter focus:outline-none ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

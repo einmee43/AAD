@@ -195,15 +195,21 @@ export default function ShareModal({
       titleId="share-modal-title"
       className="max-h-[90vh] flex flex-col"
     >
-      <div className="p-4 sm:p-5 border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <Share2 className="w-5 h-5 text-emerald-300 shrink-0" />
+      <div className="px-5 py-5 sm:px-7 border-b border-white/[0.07] flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full border border-white/[0.12] bg-white/[0.05] flex items-center justify-center shrink-0">
+            <Share2 className="w-4.5 h-4.5 text-white" />
+          </div>
           <div>
-            <h3 id="share-modal-title" className="text-sm font-bold text-white">
-              สร้างลิงก์แชร์ให้ลูกค้า (Read-Only)
+            <h3
+              id="share-modal-title"
+              className="text-base font-bold text-white tracking-tight"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              สร้างลิงก์แชร์ให้ลูกค้า
             </h3>
             <p className="text-[11px] text-zinc-400">
-              เลือกว่าจะให้ลูกค้าเห็นส่วนไหนบ้าง (ซ่อนส่วนอื่นทั้งหน้าเว็บและ API อัตโนมัติ)
+              Read-Only · ซ่อนส่วนที่ไม่ได้เลือกทั้งหน้าเว็บและ API อัตโนมัติ
             </p>
           </div>
         </div>
@@ -211,15 +217,15 @@ export default function ShareModal({
           type="button"
           onClick={onClose}
           aria-label="ปิดหน้าต่าง"
-          className="p-2.5 min-w-10 min-h-10 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white cursor-pointer shrink-0"
+          className="w-9 h-9 flex items-center justify-center rounded-full border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.1] text-zinc-300 hover:text-white transition cursor-pointer shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto kage-scroll">
+      <div className="p-5 sm:p-7 space-y-5 text-xs overflow-y-auto kage-scroll">
         <div>
-          <label htmlFor="share-order-label" className="block text-zinc-400 mb-1.5">
+          <label htmlFor="share-order-label" className="block text-[11px] font-medium text-zinc-400 mb-1.5">
             ชื่อร้าน / ชื่อออเดอร์ (โชว์ให้ลูกค้าเห็น)
           </label>
           <input
@@ -227,7 +233,7 @@ export default function ShareModal({
             value={shareOrderLabel}
             onChange={(e) => setShareOrderLabel(e.target.value)}
             placeholder="เช่น Nexty Shop • Order คุณเอ"
-            className="w-full px-3 py-2 rounded-xl bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)] focus:border-[var(--ember-1)] text-white"
+            className="awge-input w-full px-4 py-2.5 rounded-2xl text-xs"
           />
         </div>
 
@@ -425,7 +431,7 @@ export default function ShareModal({
             value={shareFocusText}
             onChange={(e) => setShareFocusText(e.target.value)}
             placeholder="เช่น Gems, Dawn Coin, Portal, Star Fruit, Remnant (คั่นด้วยคอมม่า)"
-            className="w-full px-3 py-2 rounded-xl bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)] focus:border-[var(--ember-1)] text-white"
+            className="awge-input w-full px-4 py-2.5 rounded-2xl text-xs"
           />
           <div className="flex flex-wrap gap-1.5 mt-1.5">
             {['Gems', 'Dawn Coin', 'Star Remnant', 'Trait Reroll', 'Portal', 'Star Fruit'].map(
@@ -514,9 +520,9 @@ export default function ShareModal({
         </div>
 
         {/* Customer Preview Summary Strip */}
-        <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] p-3 space-y-1.5">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#07070a]/90 p-4 space-y-2">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-200">
-            <Eye className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+            <Eye className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <span>สรุปสิ่งที่ลูกค้าจะเห็น</span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-300 tabular-nums">
@@ -605,7 +611,7 @@ export default function ShareModal({
         )}
 
         {/* Revoke All Previous Links */}
-        <div className="rounded-xl border border-rose-500/25 bg-rose-950/15 p-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-2xl border border-rose-400/20 bg-rose-950/12 p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-rose-200/90">
             <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
             <span className="text-[11px]">
@@ -641,15 +647,15 @@ export default function ShareModal({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-[var(--color-border-subtle)]">
-          <button type="button" onClick={onClose} className="aa-btn !h-9 !px-4">
+        <div className="flex justify-end gap-2 pt-4 border-t border-white/[0.07]">
+          <button type="button" onClick={onClose} className="aa-btn !h-10 !px-5">
             ปิด
           </button>
           <button
             type="button"
             disabled={shareBusy}
             onClick={handleGenerateShareLink}
-            className="aa-btn aa-btn--primary !h-9 !px-4 disabled:opacity-50"
+            className="awge-sheen aa-btn aa-btn--primary !h-10 !px-5 disabled:opacity-50"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{shareBusy ? 'กำลังสร้าง...' : 'สร้าง & คัดลอกลิงก์'}</span>

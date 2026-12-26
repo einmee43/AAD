@@ -306,7 +306,7 @@ export default function LoginScreen({
 
       {/* Minimal Floating Logo Pill */}
       <header className="relative z-30 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5">
-        <div className="awge-sheen inline-flex items-center gap-2.5 rounded-full border border-white/[0.1] bg-[#0c0c0f]/82 backdrop-blur-xl pl-1.5 pr-4 h-11 shadow-[0_12px_40px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)] select-none animate-fade-slide">
+        <div className="awge-sheen awge-specular-top inline-flex items-center gap-2.5 rounded-full border border-white/[0.11] bg-[#0a0a0e]/84 backdrop-blur-2xl pl-1.5 pr-4 h-11 shadow-[0_14px_42px_rgba(0,0,0,0.56),inset_0_1px_0_rgba(255,255,255,0.09)] select-none animate-fade-slide">
           <img
             src="/brand/logo-k.webp"
             alt="Nexty Hub"

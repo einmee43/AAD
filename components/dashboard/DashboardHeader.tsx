@@ -155,7 +155,7 @@ export default function DashboardHeader({
         {/* Floating Dual Pill Capsule Row */}
         <div className="flex items-center justify-between gap-2.5 w-full min-w-0">
           {/* Left Capsule: Logo + Desktop Nav */}
-          <div className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-white/[0.09] bg-[#0c0c0f]/82 backdrop-blur-xl px-3 sm:px-4 h-12 shadow-[0_14px_42px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)] min-w-0">
+          <div className="awge-specular-top pointer-events-auto inline-flex items-center gap-3 rounded-full border border-white/[0.1] bg-[#0a0a0e]/84 backdrop-blur-2xl px-3 sm:px-4 h-12 shadow-[0_18px_48px_-10px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.09)] min-w-0">
             <NextyLogo size="sm" />
 
             <div className="hidden lg:flex items-center pl-3 border-l border-white/[0.08]">
@@ -164,7 +164,7 @@ export default function DashboardHeader({
           </div>
 
           {/* Right Capsule: Status + Actions + User */}
-          <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-white/[0.09] bg-[#0c0c0f]/82 backdrop-blur-xl px-2 sm:px-2.5 h-12 shadow-[0_14px_42px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)] shrink-0">
+          <div className="awge-specular-top pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-white/[0.1] bg-[#0a0a0e]/84 backdrop-blur-2xl px-2 sm:px-2.5 h-12 shadow-[0_18px_48px_-10px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.09)] shrink-0">
             {/* Live Sync / Offline Indicator (Desktop) */}
             {!readOnly && (isOffline || syncTimeStr) && (
               <span
@@ -228,7 +228,7 @@ export default function DashboardHeader({
                 <div
                   role="region"
                   aria-label="แจ้งเตือนในเว็บล่าสุด"
-                  className="awge-view-enter fixed inset-x-3 top-16 sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-3 sm:w-80 rounded-3xl border border-white/[0.1] bg-[#0c0c0f]/95 backdrop-blur-xl shadow-2xl p-3.5 z-50 space-y-2"
+                  className="awge-specular-top awge-view-enter fixed inset-x-3 top-16 sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-3 sm:w-80 rounded-[24px] border border-white/[0.11] bg-[#0a0a0e]/95 backdrop-blur-2xl shadow-[0_28px_80px_-16px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,255,255,0.08)] p-4 z-50 space-y-2.5"
                 >
                   <div className="flex items-center justify-between pb-2 border-b border-white/[0.07]">
                     <span className="text-xs font-semibold text-white">
@@ -326,7 +326,7 @@ export default function DashboardHeader({
       {/* Always-Visible Customer Live Share Context Strip (Mobile + Desktop) */}
       {readOnly && (
         <div className="pointer-events-auto max-w-[1520px] mx-auto px-3 sm:px-8 mt-2">
-          <div className="rounded-full border border-white/[0.08] bg-[#0c0c0f]/82 backdrop-blur-xl px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="awge-specular-top rounded-full border border-white/[0.09] bg-[#0a0a0e]/84 backdrop-blur-2xl px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.75)]">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />

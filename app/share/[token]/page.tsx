@@ -38,18 +38,31 @@ async function ShareContent({
 
   if (!payload) {
     return (
-      <div className="min-h-screen bg-[var(--color-canvas)] text-zinc-100 relative overflow-hidden flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#050507] text-zinc-100 relative overflow-hidden flex items-center justify-center p-6">
         <KageBackdrop />
-        <div className="relative z-10 max-w-md w-full rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface-1)]/92 backdrop-blur-xl p-7 text-center space-y-4 shadow-2xl animate-fade-slide">
+        <div
+          aria-hidden="true"
+          className="awge-watermark awge-watermark-rise fixed inset-x-0 top-1/2 -translate-y-1/2 text-center z-0"
+          style={{ fontSize: 'clamp(4.4rem, 18vw, 15rem)' }}
+        >
+          EXPIRED
+        </div>
+
+        <div className="awge-panel awge-specular-top relative z-10 max-w-md w-full px-8 py-10 text-center space-y-6 awge-view-enter">
           <div className="flex justify-center">
             <NextyLogo size="sm" />
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center mx-auto text-rose-300">
-            <ShieldAlert className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-full bg-rose-500/12 border border-rose-400/30 flex items-center justify-center mx-auto text-rose-300">
+            <ShieldAlert className="w-5 h-5" />
           </div>
-          <div className="space-y-1.5">
-            <h1 className="text-base font-bold text-white">ลิงก์แชร์ไม่ถูกต้องหรือหมดอายุ</h1>
-            <p className="text-xs text-zinc-400">
+          <div className="space-y-2">
+            <h1
+              className="text-lg font-bold text-white tracking-tight"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              ลิงก์แชร์ไม่ถูกต้องหรือหมดอายุ
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
               กรุณาขอลิงก์แชร์ใหม่จากเจ้าของร้านเพื่อดูสถานะฟาร์มแบบเรียลไทม์ครับ
             </p>
           </div>

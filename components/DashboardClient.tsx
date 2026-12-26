@@ -629,9 +629,9 @@ export default function DashboardClient({
           role="status"
           className="relative z-20 max-w-[1520px] w-full mx-auto px-4 sm:px-8 pt-3 shrink-0"
         >
-          <div className="rounded-xl border border-amber-500/40 bg-amber-950/75 backdrop-blur-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-100">
-            <div className="flex items-center gap-2">
-              <WifiOff className="w-4 h-4 text-amber-400 shrink-0" />
+          <div className="awge-specular-top rounded-full border border-amber-400/35 bg-[#120e07]/88 backdrop-blur-xl px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-100 shadow-[0_16px_40px_-14px_rgba(0,0,0,0.8)]">
+            <div className="flex items-center gap-2.5">
+              <WifiOff className="w-4 h-4 text-amber-300 shrink-0" />
               <span>
                 คุณกำลังออฟไลน์ ข้อมูลที่แสดงอาจไม่เป็นปัจจุบัน ระบบจะซิงค์ให้อัตโนมัติเมื่อเชื่อมต่อกลับมา
               </span>
@@ -646,9 +646,9 @@ export default function DashboardClient({
           role="alert"
           className="relative z-20 max-w-[1520px] w-full mx-auto px-4 sm:px-8 pt-3 shrink-0"
         >
-          <div className="rounded-xl border border-rose-500/40 bg-rose-950/75 backdrop-blur-md px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-100">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+          <div className="awge-specular-top rounded-full border border-rose-400/35 bg-[#14080b]/88 backdrop-blur-xl px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-100 shadow-[0_16px_40px_-14px_rgba(0,0,0,0.8)]">
+            <div className="flex items-center gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0" />
               <span>{bannerMessage}</span>
             </div>
             <div className="flex items-center gap-2">
@@ -656,7 +656,7 @@ export default function DashboardClient({
                 <button
                   type="button"
                   onClick={() => window.location.reload()}
-                  className="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-semibold cursor-pointer"
+                  className="awge-sheen px-4 py-1.5 rounded-full bg-white text-zinc-950 font-semibold hover:bg-zinc-100 transition cursor-pointer"
                 >
                   เข้าสู่ระบบใหม่
                 </button>
@@ -667,7 +667,7 @@ export default function DashboardClient({
                     setActionError(null);
                     void fetchDashboard();
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold transition cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
                   ลองใหม่
@@ -694,33 +694,53 @@ export default function DashboardClient({
                 )}
               </div>
             ) : accounts.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-1)]/75 p-10 text-center space-y-4">
-                <Bot className="w-10 h-10 text-[var(--ember-1)] mx-auto" />
-                <div className="space-y-1.5">
-                  <h2 className="text-base font-semibold">ยังไม่มีบอทเชื่อมต่อเข้ามา</h2>
-                  <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                    {readOnly ? (
-                      'ยังไม่มีข้อมูลบอทที่ออนไลน์ในขณะนี้ ระบบจะอัปเดตอัตโนมัติทันทีเมื่อบอทเริ่มทำงานครับ'
-                    ) : (
-                      <>
-                        ไปที่แท็บ <strong>API Keys</strong> เพื่อสร้างคีย์และคัดลอกโค้ดไปรันใน MuMu
-                        แล้วการ์ดโปรไฟล์ตัวละครจะเด้งขึ้นมาอัตโนมัติครับ
-                      </>
-                    )}
-                  </p>
+              <div className="awge-panel awge-specular-top px-6 py-16 sm:py-20 text-center awge-view-enter">
+                <div
+                  aria-hidden="true"
+                  className="awge-watermark absolute inset-x-0 top-1/2 -translate-y-1/2 text-center"
+                  style={{ fontSize: 'clamp(4.2rem, 16vw, 13rem)' }}
+                >
+                  EMPTY
                 </div>
-                {!readOnly && (
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setTab('keys')}
-                      className="aa-btn aa-btn--primary"
-                    >
-                      <KeyRound className="w-4 h-4" />
-                      <span>ไปตั้งค่า API Keys</span>
-                    </button>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[radial-gradient(ellipse_60%_75%_at_50%_100%,rgba(214,174,114,0.08),transparent_72%)]"
+                />
+                <div className="relative z-10 max-w-md mx-auto space-y-5">
+                  <div className="w-14 h-14 rounded-full border border-white/[0.12] bg-white/[0.04] backdrop-blur-xl flex items-center justify-center mx-auto shadow-[0_12px_40px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.14)]">
+                    <Bot className="w-6 h-6 text-white" />
                   </div>
-                )}
+                  <div className="space-y-2">
+                    <h2
+                      className="text-xl sm:text-2xl font-bold tracking-tight text-white"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      ยังไม่มีบอทเชื่อมต่อเข้ามา
+                    </h2>
+                    <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                      {readOnly ? (
+                        'ยังไม่มีข้อมูลบอทที่ออนไลน์ในขณะนี้ ระบบจะอัปเดตอัตโนมัติทันทีเมื่อบอทเริ่มทำงานครับ'
+                      ) : (
+                        <>
+                          ไปที่แท็บ <strong className="text-zinc-200">API Keys</strong> เพื่อสร้างคีย์และคัดลอกสคริปต์ไปรันใน MuMu
+                          แล้วโปรไฟล์ตัวละครจะปรากฏขึ้นทันที
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  {!readOnly && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setTab('keys')}
+                        className="awge-sheen aa-btn aa-btn--primary !h-11 !px-6"
+                      >
+                        <KeyRound className="w-4 h-4" />
+                        <span>ไปตั้งค่า API Keys</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             ) : (
               /* NOTE: No key={activeAccount.id} here so AvatarStage3D stays mounted across bot switches */

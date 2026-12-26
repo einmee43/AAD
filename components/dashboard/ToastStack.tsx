@@ -52,10 +52,10 @@ export default function ToastStack({
             onMouseLeave={() => handleResume(t.id)}
             onFocus={() => handlePause(t.id)}
             onBlur={() => handleResume(t.id)}
-            className={`relative overflow-hidden rounded-2xl border p-3.5 shadow-2xl backdrop-blur-xl animate-fade-slide bg-[var(--color-surface-1)]/95 ${
+            className={`awge-specular-top relative overflow-hidden rounded-[22px] border p-3.5 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl awge-view-enter bg-[#0b0b10]/94 ${
               t.isRare
-                ? 'border-amber-400/60'
-                : 'border-[var(--color-border-strong)]'
+                ? 'border-amber-400/50'
+                : 'border-white/[0.11]'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
@@ -81,7 +81,7 @@ export default function ToastStack({
             >
               <div
                 className={`h-full w-full origin-left ${
-                  t.isRare ? 'bg-amber-400/80' : 'bg-[var(--ember-1)]/80'
+                  t.isRare ? 'bg-amber-300/90' : 'bg-white/75'
                 }`}
                 style={{
                   animation: 'aa-toast-countdown 7s linear forwards',
