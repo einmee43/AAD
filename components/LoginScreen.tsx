@@ -147,9 +147,9 @@ const SHOWCASE_CATEGORIES: ShowcaseCategory[] = [
   {
     id: 'items',
     label: 'Inventory',
-    subtitle: 'Summer Pearls · Dawn Coins · Stat Cubes',
+    subtitle: 'Summer Pearls · Trait Reroll · Stat Cubes',
     icon: Package,
-    thumb: '/icons/dawn_coin.webp',
+    thumb: '/item-icons/Reroll_Token.png',
     variant: 'floating',
     items: [
       {
@@ -162,9 +162,9 @@ const SHOWCASE_CATEGORIES: ShowcaseCategory[] = [
         delayMs: 0,
       },
       {
-        src: '/icons/dawn_coin.webp',
-        label: 'Dawn Coins',
-        tag: 'EVENT',
+        src: '/item-icons/Reroll_Token.png',
+        label: 'Trait Reroll',
+        tag: 'REROLL',
         align: 'center',
         tiltClass: 'w-36 sm:w-44 aspect-square z-20 hover:scale-105',
         floatClass: 'awge-float-b',
