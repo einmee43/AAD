@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import KageBackdrop from '@/components/KageBackdrop';
 
 type ShowcaseCard = {
   src: string;
@@ -294,15 +295,8 @@ export default function LoginScreen({
       onPointerLeave={handlePointerLeave}
       className="min-h-screen bg-[#050507] text-[#f4f4f5] relative overflow-x-clip flex flex-col justify-between"
     >
-      {/* Subtle atmospheric top glow & calm horizon vignette */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_18%,rgba(255,255,255,0.09),transparent_68%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 h-[34vh] bg-[radial-gradient(ellipse_60%_65%_at_50%_100%,rgba(214,174,114,0.09),rgba(48,90,104,0.06)_45%,transparent_75%)]"
-      />
+      {/* V3 Living Three.js Liquid Obsidian Mist + Stardust Backdrop */}
+      <KageBackdrop />
 
       {/* Minimal Floating Logo Pill */}
       <header className="relative z-30 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5">
