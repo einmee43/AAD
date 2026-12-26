@@ -64,6 +64,7 @@ interface AvatarStage3DProps {
   alt: string;
   theme?: string;
   shareToken?: string;
+  frameless?: boolean;
 }
 
 export default function AvatarStage3D({
@@ -71,6 +72,7 @@ export default function AvatarStage3D({
   fallbackAvatarUrl,
   alt,
   shareToken,
+  frameless = false,
 }: AvatarStage3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready3d' | 'fallback'>('loading');
@@ -402,33 +404,48 @@ export default function AvatarStage3D({
   }, [robloxUserId, shareToken]);
 
   return (
-    <div className="relative flex flex-col items-center justify-end h-72 my-2 rounded-2xl overflow-hidden border border-white/14 bg-gradient-to-b from-[#16161b] via-[#0c0c10] to-[#050507]">
-      {/* NOVA Studio Backdrop Lighting + Subtle Perspective Depth */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          backgroundImage:
-            'radial-gradient(ellipse 75% 58% at 50% 42%, rgba(255,255,255,0.11), transparent 70%), radial-gradient(ellipse 90% 35% at 50% 92%, rgba(228,228,231,0.10), transparent 70%)',
-        }}
-      />
-      <div
-        className="absolute inset-x-0 bottom-0 h-28 pointer-events-none opacity-25"
-        style={{ perspective: '260px' }}
-      >
+    <div
+      className={
+        frameless
+          ? 'relative flex flex-col items-center justify-end h-72 lg:h-[310px] w-full overflow-visible'
+          : 'relative flex flex-col items-center justify-end h-72 my-2 rounded-2xl overflow-hidden border border-white/14 bg-gradient-to-b from-[#16161b] via-[#0c0c10] to-[#050507]'
+      }
+    >
+      {/* Studio Backdrop Lighting + Subtle Perspective Depth */}
+      {!frameless ? (
+        <>
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage:
+                'radial-gradient(ellipse 75% 58% at 50% 42%, rgba(255,255,255,0.11), transparent 70%), radial-gradient(ellipse 90% 35% at 50% 92%, rgba(228,228,231,0.10), transparent 70%)',
+            }}
+          />
+          <div
+            className="absolute inset-x-0 bottom-0 h-28 pointer-events-none opacity-25"
+            style={{ perspective: '260px' }}
+          >
+            <div
+              className="w-full h-full origin-bottom"
+              style={{
+                transform: 'rotateX(68deg)',
+                backgroundImage:
+                  'linear-gradient(to right, rgba(255,255,255,0.26) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.26) 1px, transparent 1px)',
+                backgroundSize: '20px 20px',
+                WebkitMaskImage:
+                  'radial-gradient(ellipse 72% 85% at 50% 72%, #000 18%, transparent 82%)',
+                maskImage:
+                  'radial-gradient(ellipse 72% 85% at 50% 72%, #000 18%, transparent 82%)',
+              }}
+            />
+          </div>
+        </>
+      ) : (
         <div
-          className="w-full h-full origin-bottom"
-          style={{
-            transform: 'rotateX(68deg)',
-            backgroundImage:
-              'linear-gradient(to right, rgba(255,255,255,0.26) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.26) 1px, transparent 1px)',
-            backgroundSize: '20px 20px',
-            WebkitMaskImage:
-              'radial-gradient(ellipse 72% 85% at 50% 72%, #000 18%, transparent 82%)',
-            maskImage:
-              'radial-gradient(ellipse 72% 85% at 50% 72%, #000 18%, transparent 82%)',
-          }}
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 w-44 h-6 rounded-full bg-white/[0.12] blur-xl"
         />
-      </div>
+      )}
 
       {/* Three.js Canvas Mount */}
       <div

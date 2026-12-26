@@ -14,7 +14,6 @@ import {
   Waves,
   X,
 } from 'lucide-react';
-import { StatusPill } from '@/components/ui/StatusPill';
 import { Sparkline } from '@/components/ui/Sparkline';
 import {
   CATEGORY_LABEL_TH,
@@ -23,7 +22,6 @@ import {
   formatRewardDisplayName,
   getItemCategoryBucket,
   getItemIcon,
-  getMapThumbnail,
   getRarityStyle,
   getTraitIcon,
   getUnitCardTheme,
@@ -384,68 +382,23 @@ export default function InventoryPanel({
   };
 
   return (
-    <section className="lg:col-span-8 lg:h-full lg:min-h-0 flex flex-col gap-4">
-      {/* Live Match & 6-Unit Team Banner (Ambient Editorial Card) */}
+    <section className="w-full flex flex-col gap-4">
+      {/* Live Team Strip (no duplicate map box — Hero Stage above already showcases the map) */}
       {(vis.status || vis.units) && (
-        <div className="shrink-0 relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0c0c10]/90 backdrop-blur-xl p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-          {vis.status && (
+        <div className="shrink-0 relative overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#0b0b0f]/88 backdrop-blur-xl px-5 py-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <div className="min-w-0 space-y-0.5">
+            <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-500">
+              Active Loadout
+            </div>
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden"
+              className="text-base font-bold text-white truncate"
+              style={{ fontFamily: 'var(--font-display)' }}
             >
-              <img
-                src={getMapThumbnail(activeAccount.current_map, activeAccount.current_mode)}
-                alt=""
-                className="w-2/3 h-full object-cover opacity-[0.16] blur-[2px] scale-105"
-                style={{
-                  WebkitMaskImage:
-                    'linear-gradient(to right, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 85%)',
-                  maskImage:
-                    'linear-gradient(to right, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 85%)',
-                }}
-              />
-              <div
-                className="absolute inset-x-0 bottom-0 h-16"
-                style={{
-                  backgroundImage:
-                    'radial-gradient(ellipse 60% 100% at 30% 100%, rgba(214,174,114,0.08), transparent 70%)',
-                }}
-              />
+              ทีมที่ใช้งาน ({activeTeam.length}/6)
             </div>
-          )}
+          </div>
 
-          {vis.status ? (
-            <div className="relative z-10 flex items-center gap-3.5 min-w-0">
-              <div className="relative w-20 h-14 rounded-2xl overflow-hidden shrink-0 border border-white/15 bg-[#08080b] shadow-lg">
-                <img
-                  src={getMapThumbnail(activeAccount.current_map, activeAccount.current_mode)}
-                  alt={activeAccount.current_map || 'Lobby'}
-                  width={80}
-                  height={56}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
-              </div>
-              <div className="min-w-0 space-y-1">
-                <StatusPill status={activeAccount.live_status} size="sm" />
-                <div
-                  className="text-base sm:text-lg font-bold tracking-tight text-white truncate"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  {activeAccount.current_mode || 'Lobby'}
-                </div>
-                <div className="text-xs text-zinc-400 truncate">
-                  {activeAccount.current_map || 'Main Lobby'}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="relative z-10 text-xs font-semibold text-zinc-300 tabular-nums">
-              ทีมยูนิตที่ใช้งาน ({activeTeam.length} ตัว)
-            </div>
-          )}
-
-          <div className="relative z-10 flex flex-wrap items-center gap-2">
+          <div className="relative z-10 flex flex-wrap items-center gap-2.5">
             {/* 6 Equipped Unit Slots */}
             {vis.units &&
               [1, 2, 3, 4, 5, 6].map((slotNum) => {
@@ -1031,121 +984,152 @@ export default function InventoryPanel({
         </div>
       )}
 
-      {/* Scrollable Gained Loot / Inventory / Team / Recent Runs Area */}
+      {/* Gained Loot / Inventory / Team / Recent Runs Area */}
       <div
         role="tabpanel"
-        className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto kage-scroll pr-1 space-y-4 pb-2"
+        className="space-y-4 pb-6"
       >
         {allowedInventoryTabs.length > 0 &&
           (inventoryTab === 'gained' ? (
             displayedLoot.length > 0 ? (
               <div
                 key={`gained-${lootScope}-${lootViewMode}-${lootCategory}-${rarityFilter}-${hours}-${activeAccount.id}`}
-                className="awge-view-enter grid grid-cols-2 sm:grid-cols-3 gap-3.5"
+                className="awge-view-enter rounded-[26px] border border-white/[0.08] bg-[#0b0b0f]/90 backdrop-blur-xl overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
               >
-                {displayedLoot.map((item, idx) => {
-                  const style = getRarityStyle(item.rarity, item.name);
-                  const icon = getRewardIcon(item);
-                  const denom = Math.max(1, activeBotRunStats.denominator || 1);
-                  const avg = item.amount / denom;
-                  const avgStr = avg >= 10 ? Math.round(avg).toLocaleString() : avg.toFixed(1);
-                  const dropPct = Math.min(100, Math.round((item.runsWithDrop / denom) * 100));
-                  return (
-                    <div
-                      key={`${item.name}-${idx}`}
-                      style={{ animationDelay: `${Math.min(idx * 35, 245)}ms` }}
-                      className="awge-card group relative overflow-hidden rounded-3xl p-4 flex flex-col justify-between min-h-[164px] hover:-translate-y-1 animate-fade-slide"
-                    >
-                      <div className="relative z-10 flex items-center justify-between gap-2 tabular-nums">
-                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300">
-                          {lootViewMode === 'latest' ? 'ตาล่าสุด' : `${avgStr}/ตา`}
-                        </span>
-                        <span className="text-xs font-bold text-white">
-                          +{item.amount.toLocaleString()}
-                        </span>
-                      </div>
+                {/* Clean Editorial Table Header */}
+                <div className="hidden sm:grid sm:grid-cols-12 items-center gap-4 px-5 py-3 border-b border-white/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+                  <div className="col-span-5">รายการของที่ได้</div>
+                  <div className="col-span-3">อัตราตก</div>
+                  <div className="col-span-2 text-right">เฉลี่ย / ตา</div>
+                  <div className="col-span-2 text-right">ยอดรวม</div>
+                </div>
 
-                      <div className="relative flex items-center justify-center py-3">
-                        {/* Subtle radial floating spotlight halo */}
-                        <div
-                          aria-hidden="true"
-                          className="absolute w-16 h-16 rounded-full bg-white/[0.06] blur-xl opacity-70 group-hover:opacity-100 transition-opacity"
-                        />
-                        {icon ? (
-                          <img
-                            src={icon}
-                            alt={formatRewardDisplayName(item.name)}
-                            width={64}
-                            height={64}
-                            loading="lazy"
-                            className={`relative w-14 h-14 sm:w-16 sm:h-16 drop-shadow-[0_14px_24px_rgba(0,0,0,0.8)] transition-transform duration-300 group-hover:scale-105 ${
-                              icon.includes('dawn_coin')
-                                ? 'rounded-full object-cover'
-                                : 'rounded-xl object-contain'
-                            }`}
-                          />
-                        ) : item.name.toLowerCase().includes('cand') ? (
-                          <div className="relative w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-fuchsia-300 transition-transform duration-300 group-hover:scale-105">
-                            <Candy className="w-7 h-7" />
-                          </div>
-                        ) : item.name.toLowerCase().includes('ticket') ? (
-                          <div className="relative w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-amber-300 transition-transform duration-300 group-hover:scale-105">
-                            <Ticket className="w-7 h-7" />
-                          </div>
-                        ) : (
-                          <Sparkles className={`relative w-9 h-9 ${style.text}`} />
-                        )}
-                      </div>
+                <div className="divide-y divide-white/[0.055]">
+                  {displayedLoot.map((item, idx) => {
+                    const style = getRarityStyle(item.rarity, item.name);
+                    const icon = getRewardIcon(item);
+                    const denom = Math.max(1, activeBotRunStats.denominator || 1);
+                    const avg = item.amount / denom;
+                    const avgStr = avg >= 10 ? Math.round(avg).toLocaleString() : avg.toFixed(1);
+                    const dropPct = Math.min(100, Math.round((item.runsWithDrop / denom) * 100));
+                    const dotColor =
+                      style.label === 'Secret'
+                        ? 'bg-rose-400'
+                        : style.label === 'Mythic'
+                        ? 'bg-violet-400'
+                        : style.label === 'Legendary'
+                        ? 'bg-amber-400'
+                        : style.label === 'Epic'
+                        ? 'bg-indigo-400'
+                        : style.label === 'Rare'
+                        ? 'bg-sky-400'
+                        : 'bg-zinc-500';
+                    const ringTint =
+                      style.label === 'Secret'
+                        ? 'bg-rose-500/10 border-rose-400/25 text-rose-300'
+                        : style.label === 'Mythic'
+                        ? 'bg-violet-500/10 border-violet-400/25 text-violet-300'
+                        : style.label === 'Legendary'
+                        ? 'bg-amber-500/10 border-amber-400/25 text-amber-300'
+                        : 'bg-white/[0.04] border-white/[0.08] text-zinc-300';
 
-                      <div className="relative z-10">
-                        <div className="text-xs font-semibold text-white truncate">
-                          {formatRewardDisplayName(item.name)}
-                        </div>
-                        <div className="flex items-center justify-between gap-2 mt-1 tabular-nums">
-                          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-zinc-400 truncate">
-                            <span
-                              aria-hidden="true"
-                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                style.label === 'Secret'
-                                  ? 'bg-rose-400'
-                                  : style.label === 'Mythic'
-                                  ? 'bg-violet-400'
-                                  : style.label === 'Legendary'
-                                  ? 'bg-amber-400'
-                                  : style.label === 'Epic'
-                                  ? 'bg-indigo-400'
-                                  : style.label === 'Rare'
-                                  ? 'bg-sky-400'
-                                  : 'bg-zinc-500'
-                              }`}
-                            />
-                            <span className="truncate">
-                              {getLootCategoryLabel(item)} · {style.label}
-                            </span>
-                          </span>
-                          <span className="text-[10px] text-zinc-500 font-medium shrink-0">
-                            {lootViewMode === 'latest'
-                              ? activeBotRunStats.latestRun?.map_name || 'Latest'
-                              : `${item.runsWithDrop}/${denom} ตา (${dropPct}%)`}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* 2px Drop Consistency Micro-Bar */}
-                      {lootViewMode !== 'latest' && (
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-[2px] bg-white/[0.04]"
-                        >
+                    return (
+                      <div
+                        key={`${item.name}-${idx}`}
+                        style={{ animationDelay: `${Math.min(idx * 25, 220)}ms` }}
+                        className="group grid grid-cols-12 items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3.5 hover:bg-white/[0.03] transition-colors animate-fade-slide"
+                      >
+                        {/* Item Icon + Title */}
+                        <div className="col-span-7 sm:col-span-5 flex items-center gap-3.5 min-w-0">
                           <div
-                            className="h-full bg-white/35 transition-all duration-300"
-                            style={{ width: `${dropPct}%` }}
-                          />
+                            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${
+                              icon ? 'bg-white/[0.03] border-white/[0.08]' : ringTint
+                            }`}
+                          >
+                            {icon ? (
+                              <img
+                                src={icon}
+                                alt={formatRewardDisplayName(item.name)}
+                                width={36}
+                                height={36}
+                                loading="lazy"
+                                className={`w-8 h-8 ${
+                                  icon.includes('dawn_coin')
+                                    ? 'rounded-full object-cover'
+                                    : 'object-contain'
+                                }`}
+                              />
+                            ) : item.name.toLowerCase().includes('cand') ? (
+                              <Candy className="w-5 h-5 text-fuchsia-300" />
+                            ) : item.name.toLowerCase().includes('ticket') ? (
+                              <Ticket className="w-5 h-5 text-amber-300" />
+                            ) : (
+                              <Sparkles className="w-4 h-4" />
+                            )}
+                          </div>
+
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-white truncate">
+                              {formatRewardDisplayName(item.name)}
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 mt-0.5">
+                              <span
+                                aria-hidden="true"
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`}
+                              />
+                              <span className="truncate">
+                                {getLootCategoryLabel(item)} · {style.label}
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+
+                        {/* Drop Consistency Bar (Desktop) */}
+                        <div className="hidden sm:flex sm:col-span-3 flex-col gap-1.5 tabular-nums">
+                          {lootViewMode === 'latest' ? (
+                            <span className="text-xs text-zinc-400 truncate">
+                              {activeBotRunStats.latestRun?.map_name || 'ตาล่าสุด'}
+                            </span>
+                          ) : (
+                            <>
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="text-zinc-400">
+                                  {item.runsWithDrop}/{denom} ตา
+                                </span>
+                                <span className="text-zinc-200 font-medium">{dropPct}%</span>
+                              </div>
+                              <div className="h-1 rounded-full bg-white/[0.06] overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-zinc-400 to-white transition-all duration-500"
+                                  style={{ width: `${dropPct}%` }}
+                                />
+                              </div>
+                            </>
+                          )}
+                        </div>
+
+                        {/* Per-Run Rate */}
+                        <div className="hidden sm:block sm:col-span-2 text-right tabular-nums">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 text-xs font-semibold">
+                            {lootViewMode === 'latest' ? 'ตาล่าสุด' : `${avgStr}/ตา`}
+                          </span>
+                        </div>
+
+                        {/* Total Earned */}
+                        <div className="col-span-5 sm:col-span-2 text-right tabular-nums">
+                          <div className="text-sm sm:text-[15px] font-bold text-white">
+                            +{item.amount.toLocaleString()}
+                          </div>
+                          <div className="sm:hidden text-[10px] text-emerald-300/90 font-medium mt-0.5">
+                            {lootViewMode === 'latest'
+                              ? 'ตาล่าสุด'
+                              : `${avgStr}/ตา · ${dropPct}%`}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             ) : (
               <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/80 p-6 text-center space-y-2 animate-fade-slide">
@@ -1176,7 +1160,7 @@ export default function InventoryPanel({
             sortedUnits.length > 0 ? (
               <div
                 key={`units-${unitFilter}-${rarityFilter}-${unitSort}-${activeAccount.id}`}
-                className="awge-view-enter grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3"
+                className="awge-view-enter grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-3.5"
               >
                 {sortedUnits.map((gu, idx) => {
                   const cardTheme = getUnitCardTheme(
@@ -1366,7 +1350,7 @@ export default function InventoryPanel({
           ) : activeItems.length > 0 ? (
             <div
               key={`${inventoryTab}-${rarityFilter}-${portalKind}-${portalTier}-${itemSort}-${activeAccount.id}`}
-              className="awge-view-enter grid grid-cols-2 sm:grid-cols-3 gap-3.5"
+              className="awge-view-enter grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5"
             >
               {activeItems.map((item, idx) => {
                 const style = getRarityStyle(item.rarity, item.name);

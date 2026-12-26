@@ -682,34 +682,15 @@ export default function DashboardClient({
         {tab === 'profile' && (
           <>
             {initialLoading ? (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-pulse">
-                <div
-                  className={`${
-                    !hasRightColumn
-                      ? 'lg:col-span-12 max-w-2xl w-full mx-auto'
-                      : 'lg:col-span-4'
-                  } rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/80 p-5 space-y-4`}
-                >
-                  <div className="h-5 w-36 rounded bg-white/10" />
-                  <div className="h-72 rounded-2xl bg-white/5" />
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="h-14 rounded-xl bg-white/5" />
-                    <div className="h-14 rounded-xl bg-white/5" />
-                    <div className="h-14 rounded-xl bg-white/5" />
-                    <div className="h-14 rounded-xl bg-white/5" />
-                  </div>
+              <div className="space-y-5 animate-pulse">
+                <div className="h-[340px] rounded-[28px] border border-white/[0.07] bg-[#0c0c10]/85" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="h-36 rounded-[24px] border border-white/[0.07] bg-[#0c0c10]/85" />
+                  <div className="h-36 rounded-[24px] border border-white/[0.07] bg-[#0c0c10]/85" />
+                  <div className="h-36 rounded-[24px] border border-white/[0.07] bg-[#0c0c10]/85" />
                 </div>
                 {hasRightColumn && (
-                  <div className="lg:col-span-8 space-y-4">
-                    <div className="h-28 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/80" />
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <div className="h-20 rounded-2xl bg-[var(--color-surface-1)]/80" />
-                      <div className="h-20 rounded-2xl bg-[var(--color-surface-1)]/80" />
-                      <div className="h-20 rounded-2xl bg-[var(--color-surface-1)]/80" />
-                      <div className="h-20 rounded-2xl bg-[var(--color-surface-1)]/80" />
-                    </div>
-                    <div className="h-64 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)]/80" />
-                  </div>
+                  <div className="h-64 rounded-[26px] border border-white/[0.07] bg-[#0c0c10]/85" />
                 )}
               </div>
             ) : accounts.length === 0 ? (
@@ -743,7 +724,7 @@ export default function DashboardClient({
               </div>
             ) : (
               /* NOTE: No key={activeAccount.id} here so AvatarStage3D stays mounted across bot switches */
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start awge-view-enter">
+              <div className="flex flex-col gap-5 awge-view-enter">
                 <ProfileSidebar
                   accounts={accounts}
                   activeAccount={activeAccount!}
