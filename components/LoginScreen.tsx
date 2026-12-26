@@ -306,25 +306,14 @@ export default function LoginScreen({
 
       {/* Minimal Floating Logo Pill */}
       <header className="relative z-30 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5">
-        <div className="inline-flex items-center gap-2.5 rounded-full border border-white/[0.09] bg-[#0c0c0f]/80 backdrop-blur-xl px-4 h-11 shadow-[0_12px_40px_rgba(0,0,0,0.45)] select-none animate-fade-slide">
-          <svg
-            width={20}
-            height={20}
-            viewBox="0 0 64 64"
-            role="img"
-            aria-label="Nexty Hub"
-            className="shrink-0"
-          >
-            <path
-              d="M14 50V14L50 50V14"
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="6.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle cx="32" cy="32" r="7.5" fill="#ffffff" />
-          </svg>
+        <div className="inline-flex items-center gap-2.5 rounded-full border border-white/[0.09] bg-[#0c0c0f]/80 backdrop-blur-xl pl-1.5 pr-4 h-11 shadow-[0_12px_40px_rgba(0,0,0,0.45)] select-none animate-fade-slide">
+          <img
+            src="/brand/logo-k.webp"
+            alt="Nexty Hub"
+            width={32}
+            height={32}
+            className="w-8 h-8 rounded-full object-cover border border-white/[0.12] shrink-0"
+          />
           <span
             className="text-sm font-semibold tracking-tight text-white"
             style={{ fontFamily: 'var(--font-display)' }}

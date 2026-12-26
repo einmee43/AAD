@@ -1,38 +1,21 @@
 export default function NextyLogo({ size = 'sm' }: { size?: 'sm' | 'lg' }) {
-  const iconSize = size === 'lg' ? 44 : 34;
+  const imgSize = size === 'lg' ? 44 : 34;
   const textSize = size === 'lg' ? 'text-2xl' : 'text-lg';
 
   return (
     <div className="flex items-center gap-3 select-none">
       <div
-        className={`rounded-full border border-white/[0.12] bg-[#050507] flex items-center justify-center ${
-          size === 'lg' ? 'p-2.5' : 'p-1.5'
+        className={`rounded-full overflow-hidden border border-white/[0.14] bg-black flex items-center justify-center shrink-0 ${
+          size === 'lg' ? 'w-12 h-12' : 'w-9 h-9'
         }`}
       >
-        <svg
-          width={iconSize}
-          height={iconSize}
-          viewBox="0 0 64 64"
-          role="img"
-          aria-label="Nexty Hub"
-        >
-          <path
-            d="M14 50V14L50 50V14"
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <g fill="#141419" stroke="#ffffff" strokeWidth="4">
-            <circle cx="14" cy="50" r="6" />
-            <circle cx="14" cy="14" r="6" />
-            <circle cx="50" cy="50" r="6" />
-            <circle cx="50" cy="14" r="6" />
-          </g>
-          <circle cx="32" cy="32" r="10.5" fill="#ffffff" fillOpacity="0.24" />
-          <circle cx="32" cy="32" r="7" fill="#ffffff" />
-        </svg>
+        <img
+          src="/brand/logo-k.webp"
+          alt="Nexty Hub"
+          width={imgSize}
+          height={imgSize}
+          className="w-full h-full object-cover"
+        />
       </div>
 
       <div>
